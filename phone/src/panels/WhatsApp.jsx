@@ -17,7 +17,7 @@ export default function WhatsApp({ state, send }) {
       {needsAccess ? <p className="quiet">To see messages, give Sidedeck Full Disk Access on your Mac, then restart it.</p>
         : messages.length ? (
           <ul>{messages.map((m) => (
-            <li key={m.id}>
+            <li key={m.id} className="row">
               <button className="message-row" onClick={() => setReading(m)}>
                 <strong>{m.sender}{m.group && <span>{m.group}</span>}</strong>
                 <time>{clock(m.time)}</time>

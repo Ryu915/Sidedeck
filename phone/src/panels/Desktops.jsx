@@ -1,31 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment } from 'react'
 import { Maximize2 } from 'lucide-react'
-import { getToken } from '../useRemote'
-
-/** Fetches a desktop's picture. The token goes in a header, which an <img> can't send. */
-function usePicture(id, version) {
-  const [src, setSrc] = useState(null)
-  const shown = useRef(null)
-  useEffect(() => {
-    if (!version) return
-    let cancelled = false
-    fetch(`/desktops/${id}.jpg?v=${version}`, { headers: { Authorization: `Bearer ${getToken()}` } })
-      .then((response) => (response.ok ? response.blob() : null))
-      .then((blob) => {
-        if (!blob || cancelled) return
-        // Keep the old picture up until the new one is ready, so it never flickers.
-        if (shown.current) URL.revokeObjectURL(shown.current)
-        shown.current = URL.createObjectURL(blob)
-        setSrc(shown.current)
-      }, () => {})
-    return () => { cancelled = true }
-  }, [id, version])
-  useEffect(() => () => { if (shown.current) URL.revokeObjectURL(shown.current) }, [])
-  return version ? src : null
-}
+import usePicture from '../usePicture'
 
 function Desktop({ desktop, send }) {
-  const src = usePicture(desktop.id, desktop.picture)
+  const src = usePicture(desktop.picture && `/desktops/${desktop.id}.jpg?v=${desktop.picture}`)
   const apps = desktop.apps.join(', ')
   const name = desktop.name || (desktop.fullScreen ? desktop.apps[0] ?? 'Full screen' : apps) || 'Empty'
   const detail = desktop.name ? apps : desktop.title

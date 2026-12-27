@@ -2,6 +2,11 @@
 :root {
   color-scheme: dark;
   --text: #eaf6ff; --quiet: #7fabcb; --accent: #2bb3ff; --icon: 40px;
+  /* Corners like Apple's: continuous, so the curve eases out of the straight edge instead of
+     starting abruptly, and concentric, so anything inside a panel has the panel's radius
+     minus the gap between them, and the curves run parallel. */
+  --round: superellipse(1.6);
+  --panel-radius: 32px;
   font: 15px/1.35 Roboto, system-ui, sans-serif;
   background: #000; color: var(--text);
   -webkit-tap-highlight-color: transparent;
@@ -26,10 +31,12 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
    ::before is light pooling inside the pane, ::after is the polished rim.
    --glass and --glow go from 0 to 1 and come from settings. */
 .glass {
-  position: relative; isolation: isolate; min-width: 0; border-radius: 28px; background: #000;
+  position: relative; isolation: isolate; min-width: 0; border-radius: var(--panel-radius); background: #000;
   box-shadow: 0 0 calc(22px * var(--glow)) color-mix(in srgb, var(--accent) 34%, transparent);
 }
-.glass::before, .glass::after, .play::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.glass::before, .glass::after, .play::before { content: ''; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; pointer-events: none; }
+/* Rounded rectangles get continuous corners. Circles and capsules stay true circles, as on a Mac. */
+.glass, .apps button, .letter, .desktop, .desktop .shot, .thumb, .row, .cover, .drop-cover { corner-shape: var(--round); }
 .glass::before, .play::before {
   z-index: -1; opacity: var(--glass);
   background:
@@ -103,9 +110,9 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .floating { position: absolute; z-index: 1; right: max(14px, env(safe-area-inset-right)); bottom: 14px; color: var(--quiet); background: rgb(0 0 0 / .6); }
 .mirrored .floating { right: auto; left: max(14px, env(safe-area-inset-left)); }
 .middle { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 0; min-width: 0; }
-.messages { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 0; }
+.messages { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 12px 10px 0; }
+.messages h2 { padding: 0 6px; }
 .messages ul { overflow-y: auto; scrollbar-width: none; padding-bottom: 12px; overscroll-behavior-y: contain; }
-.messages li + li { border-top: 1px solid var(--line); }
 .badge { background: var(--accent); color: #0a0d12; border-radius: 10px; padding: 0 7px; font-size: .78rem; }
 .clear { margin: -8px -8px -8px auto; padding: 8px; min-height: 36px; color: var(--quiet); }
 .message-row { font-size: var(--message-size, 15px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; flex: 1; min-width: 0; text-align: left; padding: 8px 0; }
@@ -113,7 +120,7 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .message-row strong span { color: var(--quiet); font-weight: 400; margin-left: 6px; }
 .message-row time { color: var(--quiet); font-size: .8em; }
 .message-row p { grid-column: 1 / -1; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.messages li { display: flex; align-items: center; }
+.messages li { display: flex; align-items: center; padding: 0 0 0 6px; }
 .dismiss, .more { color: var(--quiet); }
 .full-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(var(--message-size, 15px) * 1.15); line-height: 1.5; user-select: text; }
 .dialog-body time { color: var(--quiet); font-size: .85rem; }
@@ -237,9 +244,9 @@ button.hovered { background: var(--press); }
 .desktops ul { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior-y: contain; padding: 2px 2px 12px;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--desktop-size, 150px), 100%), 1fr)); gap: 10px; align-content: start; }
 .desktops .display { grid-column: 1 / -1; color: var(--quiet); font-size: .8rem; }
-.desktop { width: 100%; display: grid; gap: 4px; text-align: left; padding: 6px; border-radius: 14px; transition: scale .16s ease-out, background .16s; }
+.desktop { width: 100%; display: grid; gap: 4px; text-align: left; padding: 6px; border-radius: calc(var(--panel-radius) - 16px); transition: scale .16s ease-out, background .16s; }
 .desktop:active { scale: .96; background: var(--press); }
-.desktop .shot { aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #121214; display: grid; place-items: center;
+.desktop .shot { aspect-ratio: 16 / 10; border-radius: calc(var(--panel-radius) - 22px); overflow: hidden; background: #121214; display: grid; place-items: center;
   box-shadow: inset 0 0 0 1px var(--line); font-size: .8rem; }
 .desktop .shot img { width: 100%; height: 100%; object-fit: cover; }
 .desktop[aria-current=true] .shot { box-shadow: 0 0 0 2px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 50%, transparent); }
@@ -250,3 +257,44 @@ button.hovered { background: var(--press); }
 .desktop .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desktop small { color: var(--quiet); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (orientation: portrait) { .desktops { flex: 1 0 320px; } }
+
+/* Shelf and clipboard history: lists in the middle column. */
+.shelf, .clipboard { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 0; }
+.shelf h2, .clipboard h2 { min-height: 36px; padding: 0 0 0 6px; }
+.shelf h2 .actions, .clipboard h2 .actions { margin-left: auto; display: flex; align-items: center; }
+.shelf h2 .icon-button, .clipboard h2 .icon-button { color: var(--quiet); }
+.text-button.danger { color: #ff6b6b; min-height: 36px; }
+.shelf ul, .clipboard ul { overflow-y: auto; scrollbar-width: none; padding: 0 0 10px; overscroll-behavior-y: contain; }
+.shelf-item, .clipboard li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 0 0 6px; }
+.shelf-item .icon-button, .clipboard li .icon-button { color: var(--quiet); flex: none; }
+.thumb { flex: none; width: 40px; height: 40px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: rgb(255 255 255 / .06); color: var(--quiet); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.shelf-item .label { flex: 1; min-width: 0; display: grid; }
+.shelf-item .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-item small { color: var(--quiet); font-size: .75rem; }
+.drop-hint { padding: 4px 8px 14px 0; }
+/* While something is dragged over from the Mac, the Shelf shows it can take it. */
+.drop-cover { display: none; }
+.carrying .shelf { outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: -6px; }
+.carrying .drop-cover { display: grid; position: absolute; inset: 0; z-index: 1; place-items: center; font-weight: 600; color: var(--accent);
+  background: rgb(0 0 0 / .55); border-radius: inherit; pointer-events: none; }
+.carrying .shelf.drop-here { outline-style: solid; outline-color: var(--accent); }
+.carrying .drop-here .drop-cover { background: color-mix(in srgb, var(--accent) 22%, rgb(0 0 0 / .6)); color: #fff; }
+.clip { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 0; }
+.clip time { flex: none; width: 30px; text-align: right; }
+.icon-slot { flex: none; width: 44px; }
+.clip .body { flex: 1; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--message-size, 15px); }
+.clip time { flex: none; color: var(--quiet); font-size: .75rem; }
+.remote-cursor .carried { position: absolute; left: 20px; top: 20px; max-width: 220px; padding: 4px 10px; border-radius: 10px; background: rgb(0 0 0 / .8); color: #fff; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 1px var(--accent); }
+@media (orientation: portrait) { .shelf, .clipboard { flex: 1 0 220px; max-height: 50dvh; } }
+
+/* List rows light up whole, from edge to edge, with the same inset and corners in every panel.
+   The button inside a row is what's pressed, but the row is what lights up. */
+.row { border-radius: 14px; transition: background .16s; }
+.row:has(> :is(.message-row, .clip):is(.hovered, :active)), .shelf-item.hovered { background: var(--press); }
+.row :is(.message-row, .clip):is(.hovered, :active) { background: none; }
+/* Dividing lines start where the text does, and go away next to a lit row, as in macOS lists. */
+.row { position: relative; }
+.row + .row::before { content: ''; position: absolute; top: 0; left: 6px; right: 6px; height: 1px; background: var(--line); pointer-events: none; }
+:is(.row:has(> :is(.message-row, .clip):is(.hovered, :active)), .shelf-item.hovered) + .row::before,
+.row:has(> :is(.message-row, .clip):is(.hovered, :active))::before, .shelf-item.hovered::before { opacity: 0; }

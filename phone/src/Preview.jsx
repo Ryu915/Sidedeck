@@ -16,6 +16,16 @@ const SAMPLE = {
     { id: 3, key: 'c', display: 1, number: 3, current: false, apps: ['Spotify'], title: '', name: 'Music', picture: null },
     { id: 4, key: 'd', display: 1, number: 4, current: false, apps: [], title: '', name: '', picture: null },
   ] },
+  shelf: { items: [
+    { id: 'a', kind: 'file', name: 'Report.pdf', size: 2400000, added: 0 },
+    { id: 'b', kind: 'folder', name: 'Photos', size: 48000000, added: 0 },
+    { id: 'c', kind: 'text', name: 'Address', text: '12 High Street', size: 14, added: 0 },
+  ] },
+  clipboard: { entries: [
+    { id: 'a', kind: 'text', text: 'Meeting moved to 4pm', added: Date.now() / 1000 - 30 },
+    { id: 'b', kind: 'files', names: ['Invoice.pdf'], added: Date.now() / 1000 - 900 },
+    { id: 'c', kind: 'text', text: 'https://example.com/a-long-link', added: Date.now() / 1000 - 7200 },
+  ] },
   notes: { connected: true, open: null, notes: [
     { id: 'a', title: 'Shopping', edited: Date.now() },
     { id: 'b', title: 'Ideas for the weekend', edited: Date.now() - 900000 },

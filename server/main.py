@@ -2,9 +2,12 @@
 
 import argparse
 import asyncio
+import json
 import os
 import socket
+import subprocess
 import sys
+import urllib.request
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -18,6 +21,7 @@ from config import PHONE_APP, Settings, installed_apps
 from mac import MacError
 from pairing import get_token, is_valid, print_qr, qr_svg, reset_token
 from plugins.base import Plugin
+from plugins.clipboard import Clipboard
 from plugins.cursor import Cursor
 from plugins.desktops import Desktops
 from plugins.keyboard import Keyboard
@@ -25,12 +29,13 @@ from plugins.launcher import Launcher
 from plugins.look import Look
 from plugins.media import Media
 from plugins.notes import Notes
+from plugins.shelf import Shelf
 from plugins.spotify import Spotify
 from plugins.stats import Stats
 from plugins.system import System
 from plugins.whatsapp import WhatsApp
 
-PORT = int(os.environ.get("SIDEDECK_PORT", 8000))
+PORT = int(os.environ.get("SIDEDECK_PORT", 8941))  # 8000 is the usual port for Python projects, so it often clashes
 CURSOR_GAP = 0.012  # seconds between cursor updates
 SERVER_OPTIONS = {
     "host": "0.0.0.0",
@@ -176,6 +181,28 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
         # Pictures show what's on your screen, so the phone mustn't keep them.
         return Response(picture, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
+    @app.get("/shelf/{item_id}", dependencies=[Depends(paired)])
+    def shelf_file(item_id: str) -> FileResponse:
+        """A file from the shelf, for its picture on the phone or to save it there."""
+        shelf = by_name.get("shelf")
+        path = shelf.store.path(item_id) if shelf else None
+        if not path or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path, filename=path.name, headers={"Cache-Control": "private, max-age=3600"})
+
+    @app.get("/clipboard/{entry_id}.png", dependencies=[Depends(paired)])
+    def clipboard_picture(entry_id: str) -> FileResponse:
+        clipboard = by_name.get("clipboard")
+        path = clipboard.history.picture(entry_id) if clipboard else None
+        if not path:
+            raise HTTPException(404)
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+    @app.get("/hello")
+    def hello() -> dict:
+        """Lets a second copy of Sidedeck tell that the port is taken by Sidedeck, not another program."""
+        return {"app": "sidedeck"}
+
     @app.get("/icons/{name}")
     def icon(name: str) -> FileResponse:
         launcher = by_name.get("launcher")
@@ -275,6 +302,8 @@ def make_plugins(settings: Settings) -> list[Plugin]:
         Launcher(settings),
         Cursor(settings),
         Desktops(settings),
+        Shelf(),
+        Clipboard(settings),
         Notes(),
         Keyboard(),
     ]
@@ -283,6 +312,32 @@ def make_plugins(settings: Settings) -> list[Plugin]:
 def already_running() -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         return s.connect_ex(("127.0.0.1", PORT)) == 0
+
+
+def port_owner() -> str | None:
+    """Who's using Sidedeck's port: None if nobody, "Sidedeck", or another program's name."""
+    if not already_running():
+        return None
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/hello", timeout=2) as answer:
+            if json.load(answer).get("app") == "sidedeck":
+                return "Sidedeck"
+    except (OSError, ValueError, AttributeError):
+        pass  # not Sidedeck, or not answering
+    try:
+        found = subprocess.run(["lsof", "-nP", f"-iTCP:{PORT}", "-sTCP:LISTEN", "-Fc"],
+                               capture_output=True, text=True, timeout=5).stdout
+        names = [line[1:] for line in found.splitlines() if line.startswith("c")]
+    except (OSError, subprocess.SubprocessError):
+        names = []
+    return names[0] if names else "another program"
+
+
+def port_taken_message(owner: str) -> str:
+    if owner == "Sidedeck":
+        return "Sidedeck is already running. To show the pairing code, add --qr"
+    return (f"{owner} is using port {PORT}, which Sidedeck needs. Close it, or start Sidedeck "
+            f"on another port with SIDEDECK_PORT=<number>.")
 
 
 def main() -> None:
@@ -311,12 +366,12 @@ def main() -> None:
     if args.qr or args.install:
         print_qr(PORT, args.by_name)
         return
-    if already_running():
-        if args.reset:
+    if owner := port_owner():
+        if args.reset and owner == "Sidedeck":
             print("Phones unpaired. If Sidedeck is open in another window, restart it there.\n")
             print_qr(PORT, args.by_name)
             return
-        sys.exit("Sidedeck is already running. To show the pairing code, add --qr")
+        sys.exit(port_taken_message(owner))
 
     settings = Settings()
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log

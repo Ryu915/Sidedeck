@@ -131,6 +131,18 @@ PyObjC lets Python use Apple's own classes, and PyInstaller packs Python and the
 The server sends at most about 80 positions a second and skips outdated ones, so nothing queues up on Wi-Fi.
 The phone draws once per screen refresh and glides towards the newest position. Delay from the Wi-Fi itself remains.
 
+**How do files get dragged onto the phone?**
+macOS runs every drag itself, and a drag can only end on a window. So when a drag crosses the edge, `drop_zone.py`
+puts a tiny, nearly clear window under the spot where the Mac's cursor waits. When you let go on the phone, the
+server holds the release and asks the phone whether it was over the Shelf. Then it lets go on that window, which
+takes the files or refuses them, and a refused drag slides back. Dragging off the Shelf works the other way round:
+Sidedeck presses on the same window, which starts a real drag while your button is still down.
+Files put on the Shelf are copied into `~/Library/Application Support/Sidedeck/shelf`, so they stay even if the original moves.
+
+**How is the clipboard history kept?**
+macOS doesn't announce copies, so `plugins/clipboard.py` checks the clipboard's change count twice a second.
+Only while a screen shows the panel. Copies that password managers mark as concealed are never read.
+
 **How does the phone's screen stay on?**
 The Wake Lock API does this, but only on HTTPS pages. On plain HTTP, `KeepAwake.jsx` plays a silent black video instead.
 
@@ -148,6 +160,7 @@ Only with CSS. Nothing sits behind the panels to blur, so gradients imitate ligh
 - **Settings:** `mac_only` in `main.py` accepts requests only from this Mac, and checks the Host header to stop DNS rebinding.
 - **Messages:** the query asks for WhatsApp's entries only, opens the database read-only, and stores nothing.
 - **Notion key:** it can be set from the Mac's settings page but never read back, and is sent only to Notion.
+- **Shelf and clipboard:** the phone can only pick items the Mac stored, by their id, so it can't put anything of its own on the Mac's clipboard. Pictures and files are sent only with the pairing token. The history stays on the Mac, skips passwords, and can be cleared from the phone.
 - **Keyboard:** keys go to the phone only while a note has focus there, and Esc always ends it. The phone can set the Mac's clipboard only just after you press Command-C.
 - **Known weakness:** traffic uses plain HTTP, so someone on the same Wi-Fi could read the token, messages and notes. HTTPS would fix that.
 

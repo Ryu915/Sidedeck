@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Maximize, Minimize } from 'lucide-react'
+import Clipboard from './panels/Clipboard'
 import Desktops from './panels/Desktops'
 import Launcher from './panels/Launcher'
 import Notes from './panels/Notes'
+import Shelf from './panels/Shelf'
 import Spotify from './panels/Spotify'
 import Stats from './panels/Stats'
 import System from './panels/System'
@@ -38,7 +40,9 @@ function Screen({ screen, apps, active, current, send }) {
   // Desktops take the right-hand side if it's free, or join the middle.
   const desktops = panels.desktops && apps.desktops && <Desktops state={apps.desktops} send={send} />
   const desktopsInMiddle = panels.desktops && (panels.spotify || (ownSide && panels.notes))
-  const middle = panels.whatsapp || controls || panels.stats || panels.notes || desktopsInMiddle
+  const shelf = panels.shelf && apps.shelf && <Shelf state={apps.shelf} send={send} />
+  const clipboard = panels.clipboard && apps.clipboard && !apps.clipboard.off && <Clipboard state={apps.clipboard} send={send} />
+  const middle = panels.whatsapp || controls || panels.stats || panels.notes || desktopsInMiddle || panels.shelf || panels.clipboard
   return (
     // "inert" keeps the screens you can't see out of reach of keyboards and screen readers.
     <section className={`columns ${panels.apps ? '' : 'no-dock'}`} aria-label={screen.name} inert={!current}>
@@ -53,6 +57,8 @@ function Screen({ screen, apps, active, current, send }) {
           showVolume={panels.system && !panels.spotify} send={send} />}
         {panels.stats && stats && <Stats state={stats} />}
         {desktopsInMiddle && desktops}
+        {shelf}
+        {clipboard}
       </div>}
       {ownSide && notes}
       {!desktopsInMiddle && desktops}
