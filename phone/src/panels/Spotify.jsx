@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Music2, RotateCw } from 'lucide-react'
 import { NextIcon, PauseIcon, PlayIcon, PreviousIcon, RepeatIcon, ShuffleIcon } from './playerIcons'
+import Lyrics from './Lyrics'
 import Slider from '../Slider'
 import Volume from '../Volume'
 
@@ -21,8 +22,10 @@ function usePosition({ status, position = 0, duration = 0, receivedAt }) {
   return Math.min(position + elapsed, duration)
 }
 
-export default function Spotify({ state, system, send }) {
+export default function Spotify({ state, system, send, lyrics = false }) {
   const position = usePosition(state)
+  const [showLyrics, setShowLyrics] = useState(() => localStorage.getItem('sidedeck.lyrics') === 'shown')
+  const flipLyrics = () => setShowLyrics((shown) => { localStorage.setItem('sidedeck.lyrics', shown ? 'hidden' : 'shown'); return !shown })
   const tap = (action, value) => send('spotify', action, value)
   const playing = state.status === 'playing'
 
@@ -42,8 +45,13 @@ export default function Spotify({ state, system, send }) {
       <div className="now">
         <div className="cover">{state.art ? <img src={state.art} alt="" /> : <Music2 size={40} aria-hidden />}</div>
         <div className="song">
-          <h1>{state.title}</h1>
+          {/* The title itself is the button, so it still stops at two lines with an ellipsis. */}
+          {lyrics
+            ? <h1 className="title" role="button" tabIndex={0} aria-pressed={showLyrics} title={`${showLyrics ? 'Hide' : 'Show'} the lyrics`}
+                onClick={flipLyrics} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipLyrics() } }}>{state.title}</h1>
+            : <h1>{state.title}</h1>}
           <p>{state.restarting ? 'Restarting Spotify…' : state.isAd ? 'Advertisement' : state.artist}</p>
+          {lyrics && showLyrics && !state.isAd && <Lyrics id={state.id} position={position} send={send} />}
         </div>
         <button className="icon-button restart" aria-label="Restart Spotify" disabled={state.restarting} onClick={() => tap('restart')}>
           <RotateCw size={18} /></button>

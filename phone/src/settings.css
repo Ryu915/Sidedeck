@@ -43,3 +43,10 @@
 .settings .desktop-name b { min-width: 2ch; text-align: right; color: var(--quiet); }
 .settings .desktop-name input { width: 11em; height: 36px; }
 .settings .desktop-name small { flex: 1; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trust { margin-top: 8px; }
+.trust summary { cursor: pointer; color: var(--accent); min-height: 32px; }
+.trust ol { padding-left: 20px; display: grid; gap: 6px; margin: 10px 0; }
+
+/* Ikigai's colours, in rows: night, paper, bold. */
+.ikigai-colours { display: grid; gap: 10px; }
+.ikigai-colours .line { display: grid; grid-template-columns: 56px 1fr; align-items: center; }

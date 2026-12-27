@@ -1,0 +1,148 @@
+/* Two more themes, built on calm (calm.css): its spacing, small headings, page dots and
+   two-panels-beside-the-player stay, and these change the look. */
+
+/* ─── Glass ────────────────────────────────────────────────────────────────────────────────
+   Panels stop being boxes on black. Behind them, the album cover is blurred into soft colour
+   and three lights drift slowly; the panels are frosted glass that this light shows through.
+   The player has no panel at all: it floats straight on the colour, like a lock screen. */
+
+.deck.calm.frosted {
+  --text: #fff;
+  --quiet: rgb(235 240 255 / .58);
+  --line: rgb(255 255 255 / .1);
+  --press: rgb(255 255 255 / .12);
+  --track: rgb(255 255 255 / .2);
+  --card: rgb(255 255 255 / .07);
+  --panel-radius: 28px;
+}
+
+.ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #000; pointer-events: none; }
+.ambient img {
+  position: absolute; inset: -25%; width: 150%; height: 150%; object-fit: cover;
+  filter: blur(80px) saturate(1.6) brightness(.6); opacity: .85; transition: opacity 1.6s ease-out;
+}
+@starting-style { .ambient img { opacity: 0; } }
+.ambient i {
+  position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: .5; filter: blur(50px);
+  animation: drift 46s ease-in-out infinite alternate; will-change: translate;
+}
+.ambient i:nth-of-type(1) { left: -25vmax; top: -30vmax; background: radial-gradient(closest-side, var(--accent), transparent); }
+.ambient i:nth-of-type(2) { right: -30vmax; bottom: -35vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 35%, #8b5cf6), transparent); animation-duration: 58s; animation-direction: alternate-reverse; }
+.ambient i:nth-of-type(3) { left: 30%; top: 40%; width: 45vmax; height: 45vmax; opacity: .3; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 30%, #f472b6), transparent); animation-duration: 70s; }
+/* With a cover behind them, the lights only tint it. */
+.ambient img ~ i { opacity: .22; }
+@keyframes drift { to { translate: 14vmax 10vmax; scale: 1.15; } }
+.deck.frosted .awake { z-index: -2; } /* the keep-awake video goes under the colour */
+
+/* Frosted glass: the light behind is blurred and made more vivid, under a thin bright edge
+   that's strongest at the top left, where light would catch it. */
+.deck.calm.frosted .glass {
+  background: var(--card);
+  backdrop-filter: blur(32px) saturate(170%); -webkit-backdrop-filter: blur(32px) saturate(170%);
+  box-shadow: 0 16px 40px rgb(0 0 0 / .28);
+}
+/* With the cover switched off it's plain black, and so are the panels: only the bright edge stays. */
+.deck.calm.frosted.plain .glass { background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.deck.calm.frosted.plain :is(.thumb, .letter) { background: rgb(255 255 255 / .08); }
+.deck.calm.frosted .glass::after {
+  padding: 1px;
+  background: linear-gradient(155deg, rgb(255 255 255 / .42), rgb(255 255 255 / .08) 35%, rgb(255 255 255 / .04) 65%, rgb(255 255 255 / .2));
+}
+.deck.calm.frosted .player { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.deck.calm.frosted .player::after { display: none; }
+.deck.calm.frosted .spotify .cover { border-radius: 14px; box-shadow: 0 22px 50px rgb(0 0 0 / .55); }
+.deck.calm.frosted .spotify .cover:not(:has(img)) { background: rgb(255 255 255 / .08); }
+.deck.calm.frosted :is(.spotify .song p, .spotify .times, .spotify .restart, .spotify .volume .icon-button, .spotify .transport button:not(.play)) { color: rgb(255 255 255 / .72); }
+.deck.calm.frosted .glass.dialog { background: rgb(28 28 34 / .55); backdrop-filter: blur(44px) saturate(170%); -webkit-backdrop-filter: blur(44px) saturate(170%); }
+.deck.calm.frosted .backdrop { background: rgb(0 0 0 / .35); }
+.deck.calm.frosted .toast { background: rgb(40 40 48 / .5); backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
+.deck.calm.frosted .floating { background: rgb(255 255 255 / .1); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.deck.calm.frosted .badge { background: #fff; color: #000; }
+.deck.calm.frosted .thumb, .deck.calm.frosted .letter { background: rgb(255 255 255 / .1); }
+.deck.calm.frosted .desktop .shot { background: rgb(0 0 0 / .3); }
+
+/* ─── Ikigai ───────────────────────────────────────────────────────────────────────────────
+   Black, warm and still. Paper-coloured text and one accent, vermilion like a seal's ink by default
+   (other traditional colours in ikigai.js), a Mincho
+   serif for names and headings, thin lines instead of boxes, room around everything, and
+   motion that fades slowly rather than moves. With no album cover, an ensō sits in its place. */
+
+.deck.calm.ikigai {
+  /* --accent, --text and --quiet come from the chosen colours, in ikigai.js. */
+  --line: color-mix(in srgb, var(--text) 9%, transparent);
+  --press: color-mix(in srgb, var(--text) 6%, transparent);
+  --track: color-mix(in srgb, var(--text) 14%, transparent);
+  --card: transparent;
+  --rim: color-mix(in srgb, var(--text) 11%, transparent);
+  --serif: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --panel-radius: 18px;
+  --spring: cubic-bezier(.33, 0, .15, 1);
+  --spring-lively: cubic-bezier(.33, 0, .15, 1);
+  color: var(--text);
+  background: var(--ground, #000); /* the palette's own near-black, edge to edge */
+}
+.deck.calm.ikigai .glass { background: none; box-shadow: none; }
+.deck.calm.ikigai .glass.dialog { background: var(--ground); }
+.deck.calm.ikigai .toast { background: var(--ground); box-shadow: inset 0 0 0 1px var(--rim); }
+
+/* Headings: the serif, small and widely spaced, each marked with a tiny vermilion seal. */
+.deck.calm.ikigai h2 { font-family: var(--serif); font-weight: 500; font-size: 12px; letter-spacing: .22em; text-transform: none; color: var(--quiet); }
+.deck.calm.ikigai h2::before { content: ''; flex: none; width: 5px; height: 5px; background: var(--accent); margin-right: 2px; }
+.deck.calm.ikigai h2 :is(button, .actions, .quiet) { font-family: inherit; letter-spacing: .04em; }
+.deck.calm.ikigai .badge { background: none; color: var(--accent); padding: 0; font-size: 12px; font-family: var(--serif); }
+.deck.calm.ikigai :is(h1, .message-row strong, .shelf-item .name, .session b, .note-row strong, .desktop .name) { font-family: var(--serif); font-weight: 500; letter-spacing: .02em; }
+.deck.calm.ikigai .spotify .song h1 { font-size: 21px; font-weight: 500; letter-spacing: .03em; color: var(--text); }
+.deck.calm.ikigai .lyrics { font-family: var(--serif); }
+.deck.calm.ikigai .lyrics li { font-weight: 400; color: color-mix(in srgb, var(--text) 30%, transparent); }
+.deck.calm.ikigai .lyrics li.gone { color: color-mix(in srgb, var(--text) 18%, transparent); }
+.deck.calm.ikigai .lyrics li.sung { color: var(--text); scale: 1; }
+
+/* The player: a plain cover, controls in paper white, a thin circle for play, vermilion when on. */
+.deck.calm.ikigai .player.spotify { --green: var(--accent); --grey: color-mix(in srgb, var(--text) 62%, var(--ground, #000)); }
+.deck.calm.ikigai .spotify .cover { border-radius: 6px; }
+.deck.calm.ikigai .spotify .cover:not(:has(img)) { background: color-mix(in srgb, var(--text) 4%, var(--ground)); color: transparent; }
+/* The ensō: one brush circle, left open. */
+.deck.calm.ikigai .spotify .cover:not(:has(img)) svg { display: none; }
+.deck.calm.ikigai .spotify .cover:not(:has(img))::after {
+  content: ''; width: 60%; height: 60%; opacity: .6; rotate: -18deg;
+  /* Drawn in the palette's colour: the brush shape is a mask, painted with the accent. */
+  background: var(--accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M128 30 C86 18 40 40 30 86 C20 132 52 172 98 176 C146 180 178 146 176 102 C175 80 166 62 150 48' fill='none' stroke='black' stroke-width='15' stroke-linecap='round'/%3E%3Cpath d='M120 26 C80 20 44 44 36 88 C28 130 58 166 100 170 C142 174 170 142 170 104' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' opacity='.55'/%3E%3Cpath d='M150 48 C156 52 160 54 166 54' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.deck.calm.ikigai .spotify .transport .play,
+.deck.calm.ikigai .spotify .transport .play:active { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 75%, transparent); }
+.deck.calm.ikigai .spotify input[type=range]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--text) var(--fill), var(--track) var(--fill)); }
+.deck.calm.ikigai .spotify input[type=range]::-webkit-slider-thumb { width: 10px; height: 10px; margin-top: -4px; background: var(--text); }
+.deck.calm.ikigai .spotify input[type=range]:active::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--accent) var(--fill), var(--track) var(--fill)); }
+.deck.calm.ikigai input[type=range]::-webkit-slider-runnable-track { height: 2px; }
+.deck.calm.ikigai input[type=range]::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -5px; border-radius: 50%; background: var(--text); }
+
+/* Colours from nature, softened: matcha green, yamabuki yellow, vermilion. */
+.deck.calm.ikigai .stat { --level: #8fa36b; }
+.deck.calm.ikigai .stat.warn { --level: #d4a44a; }
+.deck.calm.ikigai .stat.high { --level: #c8553d; }
+.deck.calm.ikigai .stat.high strong { color: #e07a62; }
+.deck.calm.ikigai .bar { height: 2px; }
+.deck.calm.ikigai .session.waiting .light { background: #8fa36b; box-shadow: none; }
+.deck.calm.ikigai .session.waiting .status { color: #a8bb84; }
+.deck.calm.ikigai .session.working .light { background: var(--accent); }
+.deck.calm.ikigai .dots button::before { background: var(--text); }
+.deck.calm.ikigai .thumb, .deck.calm.ikigai .letter { background: color-mix(in srgb, var(--text) 7%, var(--ground)); }
+
+/* Stillness: panels fade in slowly without moving, and a finished action only glows, not hops. */
+@starting-style { .deck.calm.ikigai .glass { opacity: 0; translate: 0 0; } }
+.deck.calm.ikigai .glass { transition: opacity 1s ease-out; }
+.deck.calm.ikigai .hop { animation: settle .6s ease-out; }
+@keyframes settle { 30% { color: var(--accent); scale: 1.03; } }
+
+/* Ikigai in daylight: ink on paper. The same layout and calm; only what assumed a dark ground
+   changes. The stats keep green, yellow and red, in deeper inks that read on paper. */
+.deck.calm.ikigai.light { color-scheme: light; --line: color-mix(in srgb, var(--text) 12%, transparent); --rim: color-mix(in srgb, var(--text) 16%, transparent); }
+.deck.calm.ikigai.light .stat { --level: #5f7d3a; }
+.deck.calm.ikigai.light .stat.warn { --level: #b47f17; }
+.deck.calm.ikigai.light .stat.high { --level: #b23a26; }
+.deck.calm.ikigai.light .stat.high strong { color: #b23a26; }
+.deck.calm.ikigai.light .session.waiting .light { background: #5f7d3a; }
+.deck.calm.ikigai.light .session.waiting .status { color: #4d6a2c; }
+.deck.calm.ikigai.light .spotify .cover img { box-shadow: 0 10px 26px rgb(60 40 20 / .18); }
+.deck.calm.ikigai.light .dots button::before { background: var(--text); }

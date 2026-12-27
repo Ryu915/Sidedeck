@@ -1,0 +1,156 @@
+/* The calm theme. Everything here applies only under .deck.calm, so the classic look stays as it was.
+
+   Four rules:
+   1. One glass: a faint fill and a thin rim, the same on every panel. No light pooling inside, no glow outside.
+   2. Headings label, they don't shout: small grey capitals, spaced out.
+   3. Spacing comes in 4px steps (4, 8, 12, 16, 20, 24), and text in the six sizes from style.css.
+   4. Motion glides to a stop without bouncing, and a button hops once its action is done. */
+
+.deck.calm {
+  /* Spacing steps */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px;
+
+  /* Greys with a hint of the accent, so the accent still ties it together */
+  --quiet: color-mix(in srgb, var(--accent) 10%, #8e949c);
+  --line: rgb(255 255 255 / .08);
+  --track: rgb(255 255 255 / .14);
+  --press: rgb(255 255 255 / .08);
+  --card: rgb(255 255 255 / .045);
+  --rim: color-mix(in srgb, var(--accent) 38%, rgb(255 255 255 / .1));
+
+  /* Glide: a quick start that slows smoothly to a stop, with no overshoot. Replacing the springs
+     here changes every transition in style.css at once. */
+  --spring: cubic-bezier(.22, .8, .24, 1);
+  --spring-lively: cubic-bezier(.22, .8, .24, 1);
+}
+
+/* 1. One glass */
+.deck.calm .glass { background: var(--card); box-shadow: none; }
+.deck.calm .glass::before, .deck.calm .play::before { display: none; }
+.deck.calm .glass::after { padding: 1px; background: var(--rim); }
+.deck.calm .glass.dialog { background: #121315; }
+.deck.calm .notes:has(.borrowing) { box-shadow: none; }
+.deck.calm .notes:has(.borrowing)::after { background: var(--accent); }
+.deck.calm .transport .play:not(.spotify .play) { box-shadow: inset 0 0 0 1px var(--rim); }
+.deck.calm .toast { background: #1a1b1e; box-shadow: inset 0 0 0 1px var(--rim); }
+.deck.calm .desktop[aria-current=true] .shot { box-shadow: 0 0 0 2px var(--accent); }
+.deck.calm .session.waiting .light { box-shadow: 0 0 0 3px rgb(48 209 88 / .2); }
+.deck.calm .remote-cursor { box-shadow: none; }
+
+/* 2. Headings: small grey capitals. Buttons inside a heading stay ordinary words. */
+.deck.calm h2 {
+  font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--quiet);
+  min-height: var(--sp-6); gap: var(--sp-2);
+}
+.deck.calm h2 :is(button, .actions, .quiet) { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: var(--type-footnote); }
+.deck.calm .badge {
+  font-size: 10px; font-weight: 700; letter-spacing: 0; line-height: 16px; min-width: 16px; text-align: center;
+  padding: 0 5px; border-radius: 8px;
+}
+
+/* 3. Spacing on 4px steps */
+.deck.calm .columns { gap: var(--sp-3); padding: var(--sp-3) max(var(--sp-3), env(safe-area-inset-right)) var(--sp-3) max(var(--sp-3), env(safe-area-inset-left)); }
+.deck.calm .middle { gap: var(--sp-3); }
+.deck.calm .dock { padding: var(--sp-3) var(--sp-2); gap: var(--sp-2); }
+.deck.calm .apps { gap: var(--sp-2); }
+.deck.calm :is(.messages, .shelf, .clipboard, .sessions) { padding: var(--sp-4) var(--sp-3) 0; gap: var(--sp-2); }
+.deck.calm :is(.messages, .shelf, .clipboard, .sessions) h2 { padding: 0 var(--sp-1); min-height: var(--sp-6); }
+.deck.calm .messages li, .deck.calm .shelf-item, .deck.calm .clipboard li { padding: 0 0 0 var(--sp-1); }
+.deck.calm .message-row { padding: var(--sp-2) 0; gap: var(--sp-1) var(--sp-3); }
+.deck.calm .shelf-item, .deck.calm .clipboard li { gap: var(--sp-3); min-height: 48px; }
+.deck.calm .clip { gap: var(--sp-3); padding: var(--sp-2) 0; }
+.deck.calm .session { gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); min-height: 48px; }
+.deck.calm .row + .row::before { left: var(--sp-1); right: var(--sp-1); }
+.deck.calm .row { border-radius: var(--sp-3); }
+.deck.calm .notes { padding: var(--sp-2) var(--sp-2) 0 var(--sp-4); }
+.deck.calm .mac { padding: var(--sp-2) var(--sp-3); }
+.deck.calm .stats { gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+.deck.calm .player { gap: var(--sp-1); padding: var(--sp-4) var(--sp-5) var(--sp-2); }
+.deck.calm .now { gap: var(--sp-5); }
+.deck.calm .times { margin-top: 0; }
+.deck.calm .desktops { padding: var(--sp-4) var(--sp-4) 0; gap: var(--sp-2); }
+.deck.calm .desktops ul { gap: var(--sp-3); padding: 0 0 var(--sp-3); }
+.deck.calm .desktop { padding: var(--sp-2); gap: var(--sp-1); }
+.deck.calm .lyrics { margin-top: var(--sp-3); }
+
+/* Less per screen: Deck.jsx's spread() puts at most two panels beside the player, and moves the
+   rest to pages of their own. A page without the player holds up to four, two by two. */
+@media (orientation: landscape) {
+  /* Without the player, panels sit side by side, then two by two. */
+  .deck.calm .columns:not(:has(> .middle + .glass)) > .middle {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  }
+  .deck.calm .columns:not(:has(> .middle + .glass)) > .middle:has(> :nth-child(3)) { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .deck.calm .columns:not(:has(> .middle + .glass)) > .middle:has(> :nth-child(3)) > :nth-child(odd):last-child { grid-row: span 2; }
+  .deck.calm .columns:not(:has(> .middle + .glass)) > .middle > :is(.stats, .mac) { align-self: center; }
+}
+
+/* Lists fade out at the bottom, so a row that doesn't fit reads as "scroll for more", not "cut off". */
+.deck.calm .sessions { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.deck.calm .sessions ul { overflow-y: auto; scrollbar-width: none; overscroll-behavior-y: contain; padding-bottom: var(--sp-3); }
+.deck.calm :is(.messages, .shelf, .clipboard, .sessions, .notes, .desktops) ul {
+  mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+}
+
+/* 4. Motion: panels drift up into place, buttons press in gently, and hop once their action is done. */
+@starting-style { .deck.calm .glass { opacity: 0; scale: 1; translate: 0 var(--sp-2); } }
+.deck.calm .glass { transition: opacity .5s ease-out, translate .6s var(--spring); }
+.deck.calm :is(.icon-button, .transport button, .apps button):active { scale: .94; }
+.deck.calm .spotify .transport button:active { scale: .94; }
+.deck.calm .row { transition: background .2s, opacity .35s ease-out, translate .6s var(--spring), height .32s var(--spring), min-height .32s var(--spring); }
+
+@keyframes hop {
+  0% { translate: 0 0; scale: 1; }
+  35% { translate: 0 -4px; scale: 1.06; }
+  70% { translate: 0 0; scale: .98; }
+  100% { translate: 0 0; scale: 1; }
+}
+.deck.calm .hop { animation: hop .42s cubic-bezier(.3, .7, .3, 1); }
+
+/* Smaller, finer text: 12.5px for reading, 10–12px for labels and times, as Apple's own apps
+   do at this distance. The same six steps, just set lower. The message size from settings still
+   applies, nine-tenths as large to match. */
+.deck.calm {
+  font-size: 12.5px; line-height: 1.4;
+  --type-caption: 10px; --type-footnote: 11px; --type-subhead: 12px;
+  --type-body: 12.5px; --type-title: 16.5px; --type-large: 20px;
+  --message-size-calm: calc(var(--message-size, 15px) * .85);
+}
+.deck.calm :is(.message-row, .clip .body) { font-size: var(--message-size-calm); }
+.deck.calm h1 { font-size: var(--type-title); font-weight: 650; }
+.deck.calm .spotify .song h1 { font-size: var(--type-large); letter-spacing: -.02em; }
+.deck.calm :is(.message-row strong, .shelf-item .name, .session b, .note-row strong, .desktop .name) { font-weight: 600; font-size: var(--type-body); }
+.deck.calm .stat strong { font-size: var(--type-body); }
+
+/* Finer icons: thinner strokes and a little smaller, like SF Symbols. Touch targets stay big. */
+.deck.calm svg.lucide { stroke-width: 1.75; }
+.deck.calm .icon-button { width: 36px; height: 36px; }
+.deck.calm .icon-button svg { width: 16px; height: 16px; }
+.deck.calm h2 .icon-button svg { width: 15px; height: 15px; }
+.deck.calm .transport button:not(.play) svg { width: 20px; height: 20px; }
+.deck.calm .transport .toggle svg { width: 17px; height: 17px; }
+
+/* Rows say what they need and no more. A message opens when tapped, so it needs no ⋯ beside it.
+   Clipboard times sit under the text, in place of a column of their own. */
+.deck.calm .messages .more { display: none; }
+.deck.calm .message-row time { font-size: var(--type-caption); }
+.deck.calm .icon-slot { display: none; }
+.deck.calm .clipboard li { gap: var(--sp-1); }
+.deck.calm .clip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0; padding: var(--sp-2) 0; }
+.deck.calm .clip > :is(.thumb, svg) { grid-row: span 2; margin-right: var(--sp-3); }
+.deck.calm .clip > .body { grid-column: 2; }
+.deck.calm .clip > time { grid-column: 2; width: auto; text-align: left; font-size: var(--type-caption); margin-top: 2px; }
+.deck.calm .shelf-item small { font-size: var(--type-caption); }
+.deck.calm .thumb { width: 36px; height: 36px; border-radius: 9px; }
+
+/* Page dots get a strip of their own below the panels, instead of sitting on their edges. */
+.deck.calm.many .columns { padding-bottom: 28px; }
+.deck.calm .dots { bottom: 4px; }
+.deck.calm .dots button { width: 16px; height: 20px; }
+.deck.calm .dots button::before { width: 6px; height: 6px; border-radius: 3px; background: var(--text); opacity: .28; transition: width .35s var(--spring), opacity .35s; }
+.deck.calm .dots [aria-current=true]::before { width: 16px; background: var(--text); opacity: .9; }
+
+/* The player: an album cover with soft corners, and quieter times. */
+.deck.calm .spotify .cover { border-radius: 10px; box-shadow: none; }
+.deck.calm .times { font-size: var(--type-caption); }
+.deck.calm .lyrics { font-size: var(--type-subhead); }

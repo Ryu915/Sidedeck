@@ -252,3 +252,37 @@ def test_record_button_starts_then_stops(monkeypatch):
     assert plugin.state()["recording"] is True
     assert "Saved" in plugin.actions["record"](None)
     assert plugin.state()["recording"] is False
+
+
+def test_lyrics_can_be_switched_off(settings):
+    from plugins.spotify import Spotify
+
+    settings.save({**settings.values, "lyrics": False})
+    with pytest.raises(ValueError, match="switched off"):
+        Spotify(settings).send_lyrics("spotify:track:1")
+
+
+def test_lyrics_arrive_as_their_own_message(settings, monkeypatch):
+    import threading
+
+    from plugins.spotify import Spotify
+
+    spotify = Spotify(settings)
+    playing = {"status": "playing", "id": "spotify:track:1", "title": "Song", "artist": "Band",
+               "album": "Album", "duration": 200_000, "isAd": False}
+    monkeypatch.setattr(spotify, "read", lambda: playing)
+    monkeypatch.setattr(spotify.lyrics, "get", lambda song: {"lines": [[0, "Hi"]]})
+    got = threading.Event()
+    messages = []
+    spotify.push = lambda message: (messages.append(message), got.set())
+    spotify.send_lyrics("spotify:track:1")
+    assert got.wait(2)
+    assert messages == [{"type": "lyrics", "id": "spotify:track:1", "lines": [[0, "Hi"]]}]
+    messages.clear()
+    spotify.send_lyrics("spotify:track:old")  # the song changed meanwhile
+    assert messages == []
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return Settings(tmp_path / "config.json")

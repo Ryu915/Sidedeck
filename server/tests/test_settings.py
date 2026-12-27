@@ -6,11 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from config import Settings
-from main import PORT, create_app
+from main import LOCAL_PORT, PORT, create_app
 from plugins.look import Look
 
 MAC = ("127.0.0.1", 5000)
-URL = f"http://127.0.0.1:{PORT}"
+URL = f"http://127.0.0.1:{LOCAL_PORT}"  # the settings page has a port of its own
 
 
 def screen(**changes):
@@ -68,6 +68,7 @@ def test_mac_can_save(settings):
 @pytest.mark.parametrize("base_url, client", [
     (URL, ("192.168.1.9", 5000)),        # another device
     ("http://evil.example", MAC),        # DNS rebinding
+    (f"https://127.0.0.1:{PORT}", MAC),  # the phone's port, which never shows settings
 ])
 def test_others_cannot_see_or_change_settings(settings, base_url, client):
     app = create_app([Look(settings)], "t", settings)
@@ -87,3 +88,27 @@ def test_quick_apps_stay_on_screens_saved_before_they_could_be_hidden(tmp_path):
     assert first["panels"]["apps"] is True and first["panels"]["spotify"] is True
     assert first["panels"]["desktops"] is False  # other new panels start off
     assert second["panels"]["apps"] is False
+
+
+def test_theme_must_be_known(tmp_path):
+    from config import Settings
+
+    settings = Settings(tmp_path / "config.json")
+    assert settings.values["theme"] == "classic"
+    for theme in ("calm", "glass", "ikigai", "classic"):
+        settings.save({**settings.values, "theme": theme})
+        assert Settings(tmp_path / "config.json").values["theme"] == theme
+    with pytest.raises(ValueError, match="Theme"):
+        settings.save({**settings.values, "theme": "neon"})
+
+
+def test_theme_choices(tmp_path):
+    from config import Settings
+
+    settings = Settings(tmp_path / "config.json")
+    assert settings.values["ikigaiColours"] == "shu" and settings.values["glassCover"] is True
+    settings.save({**settings.values, "ikigaiColours": "sakura", "glassCover": False})
+    saved = Settings(tmp_path / "config.json").values
+    assert saved["ikigaiColours"] == "sakura" and saved["glassCover"] is False
+    with pytest.raises(ValueError, match="Ikigai colours"):
+        settings.save({**settings.values, "ikigaiColours": "neon"})

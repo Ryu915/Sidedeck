@@ -77,3 +77,18 @@ def test_bad_value_reports_an_error_and_keeps_the_connection(setup):
         ws.send_json({"app": "fake", "action": "press", "value": "bad"})
         assert ws.receive_json()["message"] == "Bad value"
         assert ws.receive_json()["type"] == "state"
+
+
+def test_a_tapped_button_hears_when_its_action_is_done(setup):
+    client, _ = setup
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"token": "secret"})
+        ws.receive_json()
+        ws.send_json({"app": "fake", "action": "press", "value": 1, "ack": 41})
+        assert ws.receive_json() == {"type": "done", "ack": 41}
+        assert ws.receive_json()["type"] == "state"
+        ws.send_json({"app": "fake", "action": "press", "value": "bad", "ack": 42})
+        assert ws.receive_json() == {"type": "error", "message": "Bad value", "ack": 42}
+        ws.receive_json()
+        ws.send_json({"app": "fake", "action": "press", "value": 2, "ack": "x"})  # not a number: no reply
+        assert ws.receive_json()["type"] == "state"

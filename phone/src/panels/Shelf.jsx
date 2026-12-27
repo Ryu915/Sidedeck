@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ClipboardPaste, Copy, File, Folder, Trash2, Type, X } from 'lucide-react'
 import usePicture from '../usePicture'
+import useLeaving from '../useLeaving'
 
 export function size(bytes) {
   if (bytes < 1000) return `${bytes} B`
@@ -13,19 +14,19 @@ export function size(bytes) {
 
 const ICONS = { file: File, folder: Folder, text: Type }
 
-function Item({ item, send }) {
+function Item({ item, send, leaving, leave }) {
   const src = usePicture(item.kind === 'picture' && `/shelf/${item.id}`)
   const Icon = ICONS[item.kind] ?? File
   return (
     // data-shelf-id lets the Mac's cursor pick the item up and drag it off the phone.
-    <li className="shelf-item row" data-shelf-id={item.id}>
+    <li className={`shelf-item row ${leaving ? 'leaving' : ''}`} data-shelf-id={item.id}>
       <span className="thumb">{src ? <img src={src} alt="" draggable={false} /> : <Icon size={22} aria-hidden />}</span>
       <span className="label">
         <span className="name">{item.kind === 'text' ? item.text : item.name}</span>
         <small>{item.kind === 'text' ? 'Text' : item.kind === 'folder' ? `Folder, ${size(item.size)}` : size(item.size)}</small>
       </span>
       <button className="icon-button" aria-label={`Copy ${item.name}`} onClick={() => send('shelf', 'copy', item.id)}><Copy size={18} /></button>
-      <button className="icon-button" aria-label={`Remove ${item.name}`} onClick={() => send('shelf', 'remove', item.id)}><X size={18} /></button>
+      <button className="icon-button" aria-label={`Remove ${item.name}`} onClick={() => leave(item.id, () => send('shelf', 'remove', item.id))}><X size={18} /></button>
     </li>
   )
 }
@@ -34,6 +35,7 @@ function Item({ item, send }) {
 export default function Shelf({ state, send }) {
   const { items = [] } = state
   const [clearing, setClearing] = useState(false)
+  const [leaving, leave] = useLeaving()
   return (
     <section className="glass shelf" aria-label="Shelf">
       <h2>Shelf
@@ -45,7 +47,7 @@ export default function Shelf({ state, send }) {
         </span>
       </h2>
       {items.length
-        ? <ul>{items.map((item) => <Item key={item.id} item={item} send={send} />)}</ul>
+        ? <ul>{items.map((item) => <Item key={item.id} item={item} send={send} leaving={leaving.has(item.id)} leave={leave} />)}</ul>
         : <p className="quiet drop-hint">Drag files here across the edge, or copy something on your Mac and tap paste.</p>}
       <div className="drop-cover" aria-hidden>Drop here</div>
     </section>

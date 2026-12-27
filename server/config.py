@@ -23,6 +23,14 @@ MAX_DESKTOP_NAMES = 100
 MAX_DESKTOP_NAME = 24
 
 
+# classic: glowing glass, the original look. calm: one quiet glass, small grey headings, gliding motion.
+# glass: frosted panels over the album cover's colours. ikigai: black, warm and still, in a Japanese spirit.
+THEMES = ("classic", "calm", "glass", "ikigai")
+# Ikigai's colours, each named after a traditional Japanese one: vermilion, indigo, matcha,
+# cherry blossom, kerria gold, wisteria and ink.
+IKIGAI_COLOURS = ("shu", "ai", "matcha", "sakura", "yamabuki", "fuji", "sumi", "washi", "kinari", "hai", "usubeni",
+                  "kinkon", "hisui", "azuki", "ume", "yozakura", "koi", "sora")
+
 def installed_apps() -> list[str]:
     names = {app.stem for folder in APP_FOLDERS for app in folder.glob("*.app")}
     return sorted(names, key=str.lower)
@@ -104,6 +112,10 @@ def check(new: dict, defaults: dict) -> dict:
         amount = settings[name]
         if isinstance(amount, bool) or not isinstance(amount, int) or not 0 <= amount <= 100:
             raise ValueError(f"{name.title()} must be from 0 to 100")
+    if settings["theme"] not in THEMES:
+        raise ValueError(f"Theme must be one of: {', '.join(THEMES)}")
+    if settings["ikigaiColours"] not in IKIGAI_COLOURS:
+        raise ValueError(f"Ikigai colours must be one of: {', '.join(IKIGAI_COLOURS)}")
     if settings["playerSide"] not in ("left", "right"):
         raise ValueError("Player side must be left or right")
     if settings["cursorEdge"] not in ("off", "left", "right"):
@@ -115,13 +127,18 @@ def check(new: dict, defaults: dict) -> dict:
         "noteSize": note_size,
         "messageSize": message_size,
         "desktopSize": desktop_size,
+        "theme": settings["theme"],
+        "ikigaiColours": settings["ikigaiColours"],
+        "glassCover": bool(settings["glassCover"]),
         "accent": settings["accent"],
         "glass": settings["glass"],
         "glow": settings["glow"],
         "playerSide": settings["playerSide"],
         "keepAwake": bool(settings["keepAwake"]),
+        "haptics": bool(settings["haptics"]),
         "cursorEdge": settings["cursorEdge"],
         "restartOnAds": bool(settings["restartOnAds"]),
+        "lyrics": bool(settings["lyrics"]),
         "desktopNames": check_desktop_names(settings["desktopNames"]),
     }
 

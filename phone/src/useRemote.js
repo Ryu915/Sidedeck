@@ -1,4 +1,6 @@
+import { ackFor, answered } from './hop'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { haptic } from './haptics'
 
 const TOKEN_KEY = 'sidedeck.token'
 const NOT_PAIRED = 4401 // must match NOT_PAIRED in server/main.py
@@ -41,7 +43,8 @@ export function useRemote() {
 
     function connect() {
       clearTimeout(retryTimer)
-      const socket = new WebSocket(`ws://${location.host}/ws`)
+      // wss is the encrypted kind, used when the page itself came over HTTPS.
+      const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
       socketRef.current = socket
 
       const restartSilenceTimer = () => {
@@ -67,7 +70,13 @@ export function useRemote() {
           window.dispatchEvent(new CustomEvent('mac-key', { detail: message }))
         } else if (message.type === 'clip') {
           window.dispatchEvent(new CustomEvent('mac-clip', { detail: message }))
+        } else if (message.type === 'done') {
+          answered(message.ack, true)
+        } else if (message.type === 'lyrics') {
+          window.dispatchEvent(new CustomEvent('mac-lyrics', { detail: message }))
         } else {
+          if (message.type === 'error') { haptic.error(); answered(message.ack, false) }
+          else if (message.type === 'notice') haptic.success()
           setNotice(message.message)
         }
       }
@@ -116,7 +125,7 @@ export function useRemote() {
 
   const send = useCallback((app, action, value = null) => {
     const socket = socketRef.current
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ app, action, value }))
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ app, action, value, ack: ackFor() }))
   }, [])
 
   return { paired: Boolean(token), connected, apps, notice, send }
