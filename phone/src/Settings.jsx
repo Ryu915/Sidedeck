@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2, X } from 'lucide-react'
 import './settings.css'
 
-const PANELS = { apps: 'Quick apps', spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion', desktops: 'Desktops' }
+const PANELS = { apps: 'Quick apps', spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion', desktops: 'Desktops', shelf: 'Shelf', clipboard: 'Clipboard history' }
 const MAX_SCREENS = 10 // must match config.py
 const ACCENTS = { 'Electric blue': '#2bb3ff', Ice: '#a8e4ff', Mint: '#4df0c0', Amber: '#ffb347', White: '#ffffff' }
 

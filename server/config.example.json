@@ -4,7 +4,7 @@
       "id": "main",
       "name": "Main",
       "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome", "Visual Studio Code"],
-      "panels": { "apps": true, "spotify": true, "whatsapp": true, "system": true, "media": true, "stats": true, "notes": false, "desktops": false }
+      "panels": { "apps": true, "spotify": true, "whatsapp": true, "system": true, "media": true, "stats": true, "notes": false, "desktops": false, "shelf": false, "clipboard": false }
     }
   ],
   "iconSize": 40,

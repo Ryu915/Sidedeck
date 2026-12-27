@@ -4,9 +4,12 @@ It runs the same server as main.py, on a second thread, because macOS insists
 that windows and menus are handled by the main thread.
 """
 
+import logging
+import logging.handlers
 import sys
 import threading
 import time
+from pathlib import Path
 
 import AppKit
 import objc
@@ -16,7 +19,8 @@ from Foundation import NSURL, NSObject, NSURLRequest
 
 import autostart
 from config import Settings
-from main import PORT, SERVER_OPTIONS, already_running, create_app, make_plugins
+from drop_zone import DropZone
+from main import PORT, SERVER_OPTIONS, create_app, make_plugins, port_owner
 from pairing import get_token
 
 SETTINGS_URL = f"http://127.0.0.1:{PORT}/settings"
@@ -30,10 +34,14 @@ class AppDelegate(NSObject):
     """
 
     def applicationDidFinishLaunching_(self, _notification):
-        if already_running():
+        if owner := port_owner():
             alert = AppKit.NSAlert.alloc().init()
-            alert.setMessageText_("Sidedeck is already running")
-            alert.setInformativeText_("Close the copy in Terminal with Control-C, then open Sidedeck again.")
+            if owner == "Sidedeck":
+                alert.setMessageText_("Sidedeck is already running")
+                alert.setInformativeText_("Close the copy in Terminal with Control-C, then open Sidedeck again.")
+            else:
+                alert.setMessageText_(f"{owner} is using Sidedeck's port")
+                alert.setInformativeText_(f"Sidedeck needs port {PORT}. Close {owner}, then open Sidedeck again.")
             AppKit.NSApp.activateIgnoringOtherApps_(True)
             alert.runModal()
             self.server = None
@@ -49,7 +57,11 @@ class AppDelegate(NSObject):
     @objc.python_method
     def start_server(self):
         settings = Settings()
-        app = create_app(make_plugins(settings), get_token(), settings)
+        plugins = make_plugins(settings)
+        by_name = {plugin.name: plugin for plugin in plugins}
+        # Drags need a window, so only the app can carry them to and from the Shelf.
+        by_name["cursor"].drops = DropZone(by_name["shelf"])
+        app = create_app(plugins, get_token(), settings)
         self.server = uvicorn.Server(uvicorn.Config(app, **SERVER_OPTIONS))
         self.thread = threading.Thread(target=self.server.run, daemon=True)
         self.thread.start()
@@ -130,7 +142,33 @@ class AppDelegate(NSObject):
             self.thread.join(timeout=25)
 
 
+def keep_a_log() -> None:
+    """Write warnings and errors to ~/Library/Logs/Sidedeck.log, which Console can show.
+
+    An app started from Finder has nowhere to print, so without this, errors vanish.
+    The log never holds what you copy or drag, only what happened.
+    """
+    path = Path.home() / "Library" / "Logs" / "Sidedeck.log"
+    handler = logging.handlers.RotatingFileHandler(path, maxBytes=1_000_000, backupCount=1)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
+    sys.stderr = ErrorsToLog()  # Python's own error reports, such as from macOS callbacks
+
+
+class ErrorsToLog:
+    """Stands in for the error output, and passes each line to the log."""
+
+    def write(self, text: str) -> int:
+        for line in text.rstrip().splitlines():
+            logging.getLogger("errors").error(line)
+        return len(text)
+
+    def flush(self) -> None:
+        pass
+
+
 def main() -> None:
+    keep_a_log()
     app = AppKit.NSApplication.sharedApplication()
     app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyRegular)  # in the Dock and Command-Tab
     delegate = AppDelegate.alloc().init()

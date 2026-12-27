@@ -24,6 +24,9 @@ const CLICKABLE = 'button, textarea, input[type=range], .backdrop'
 /** Draws the Mac's cursor on the phone, and turns its clicks into taps. */
 export default function RemoteCursor({ connected, send }) {
   const dot = useRef(null)
+  const tag = useRef(null) // names what's being dragged over from the Mac
+  const sendRef = useRef(send)
+  sendRef.current = send
 
   // The Mac needs to know how big this screen is, and when it's turned.
   useEffect(() => {
@@ -45,6 +48,22 @@ export default function RemoteCursor({ connected, send }) {
     let swiped = 0 // how far the current sideways scroll has gone
     let lastSwipe = 0
     let moved = false
+    let carrying = false // something is being dragged over from the Mac
+    let dropTarget = null // the Shelf, while a drag is over it
+    let held = null // the Shelf item the cursor pressed on, which it can drag off to the Mac
+
+    const carry = (label) => {
+      carrying = Boolean(label)
+      tag.current.textContent = label || ''
+      tag.current.hidden = !carrying
+      document.body.classList.toggle('carrying', carrying)
+      if (!carrying) aim(null)
+    }
+    const aim = (shelf) => {
+      dropTarget?.classList.remove('drop-here')
+      shelf?.classList.add('drop-here')
+      dropTarget = shelf
+    }
 
     const under = (selector) => document.elementFromPoint(x, y)?.closest(selector) ?? null
     const hover = (element) => {
@@ -82,12 +101,15 @@ export default function RemoteCursor({ connected, send }) {
       dot.current.style.transform = `translate3d(${arrived ? x : drawnX}px, ${arrived ? y : drawnY}px, 0)`
       // Finding what's underneath is slow, so do it here and not for every message.
       if (pressed?.type === 'range') slideTo(pressed, x)
-      else hover(under('button'))
+      else if (carrying) aim(under('.shelf'))
+      else hover(under('button, [data-shelf-id]')) // a Shelf item can be picked up
       frame = arrived ? 0 : requestAnimationFrame(draw)
     }
 
     function onCursor({ detail }) {
       if (detail.hidden) {
+        carry(null)
+        held = null // the Mac has it now, if it was carried off
         letGo()
         hover(null)
         document.activeElement?.blur() // the cursor went back to the Mac, so the keyboard does too
@@ -97,6 +119,7 @@ export default function RemoteCursor({ connected, send }) {
       } else if ('x' in detail) {
         x = detail.x
         y = detail.y
+        if (detail.carrying) carry(detail.carrying)
         if (dot.current.hidden) { // just arrived, so start here and don't glide in
           dot.current.hidden = false
           drawnX = x
@@ -104,10 +127,17 @@ export default function RemoteCursor({ connected, send }) {
         }
         frame ||= requestAnimationFrame(draw)
       } else if ('scroll' in detail) {
-        under('.messages ul, .notes ul, textarea, .apps, .dialog-body')?.scrollBy(0, detail.scroll)
+        under('.messages ul, .notes ul, .shelf ul, .clipboard ul, textarea, .apps, .dialog-body')?.scrollBy(0, detail.scroll)
         swipe(detail.scrollX)
+      } else if (detail.dropping) {
+        // The Mac holds the drop until it hears whether it was over the Shelf.
+        sendRef.current('cursor', 'drop', Boolean(under('.shelf')))
+        carry(null)
+        letGo()
       } else if (detail.pressed) {
         pressed = under(CLICKABLE)
+        held = pressed ? null : under('[data-shelf-id]')?.dataset.shelfId ?? null
+        if (held) sendRef.current('shelf', 'hold', held)
         dot.current.classList.add('pressed')
         if (pressed?.type === 'range') slideTo(pressed, x)
       } else {
@@ -115,6 +145,7 @@ export default function RemoteCursor({ connected, send }) {
         const target = pressed
         const same = target && target === under(CLICKABLE)
         letGo()
+        if (held) { sendRef.current('shelf', 'hold', null); held = null }
         if (same || !target) clickText(target, x, y)
         if (same && target.type !== 'range') target.click()
       }
@@ -126,5 +157,5 @@ export default function RemoteCursor({ connected, send }) {
   // If the Mac disappears mid-visit, don't leave its cursor behind.
   useEffect(() => { if (!connected) dot.current.hidden = true }, [connected])
 
-  return <div ref={dot} className="remote-cursor" hidden aria-hidden />
+  return <div ref={dot} className="remote-cursor" hidden aria-hidden><span ref={tag} className="carried" hidden /></div>
 }

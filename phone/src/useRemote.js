@@ -65,6 +65,8 @@ export function useRemote() {
           window.dispatchEvent(new CustomEvent('mac-cursor', { detail: message }))
         } else if (message.type === 'key') {
           window.dispatchEvent(new CustomEvent('mac-key', { detail: message }))
+        } else if (message.type === 'clip') {
+          window.dispatchEvent(new CustomEvent('mac-clip', { detail: message }))
         } else {
           setNotice(message.message)
         }
