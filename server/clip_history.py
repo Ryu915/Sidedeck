@@ -1,4 +1,4 @@
-"""Everything you copy on the Mac, newest first, so you can copy it again later.
+"""Everything you copy on the Mac in the last 30 minutes, newest first, so you can copy it again.
 
 Text and pictures are kept, in ~/Library/Application Support/Sidedeck/clipboard.
 Files aren't copied: only where they are, like Finder's own copy and paste.
@@ -14,6 +14,7 @@ import uuid
 from pathlib import Path
 
 MAX_ENTRIES = 50
+MAX_AGE = 30 * 60  # seconds a copy is kept; copying it again starts the time again
 PREVIEW = 300  # characters of text the phone shows
 
 
@@ -37,6 +38,7 @@ class ClipHistory:
             self.entries: list[dict] = json.loads(self.index.read_text())
         except (OSError, ValueError):
             self.entries = []
+        self.expire()  # copies that ran out while Sidedeck was closed
 
     def save(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -54,11 +56,27 @@ class ClipHistory:
     def find(self, entry_id: object) -> dict | None:
         return next((e for e in self.entries if e["id"] == entry_id), None)
 
+    def expire(self, now: float | None = None) -> bool:
+        """Forget copies older than MAX_AGE, pictures and all. True if any went."""
+        oldest = (now or time.time()) - MAX_AGE
+        with self.lock:
+            old = [e for e in self.entries if e["added"] < oldest]
+            if not old:
+                return False
+            for entry in old:
+                self._forget(entry)
+            self.entries = [e for e in self.entries if e["added"] >= oldest]
+            self.save()
+            return True
+
     def add(self, clip: dict) -> bool:
         """Remember a copy. False if it was already the newest."""
+        self.expire()
         mark = fingerprint(clip)
         with self.lock:
             if self.entries and self.entries[0]["mark"] == mark:
+                self.entries[0]["added"] = int(time.time())  # copied again, so its 30 minutes start again
+                self.save()
                 return False
             old = next((e for e in self.entries if e["mark"] == mark), None)
             if old:  # copied again, so bring it back to the top
@@ -84,6 +102,7 @@ class ClipHistory:
             return True
 
     def listing(self) -> list[dict]:
+        self.expire()
         shown = []
         for entry in self.entries:
             item = {"id": entry["id"], "kind": entry["kind"], "added": entry["added"]}

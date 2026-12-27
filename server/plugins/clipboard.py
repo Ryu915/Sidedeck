@@ -1,4 +1,4 @@
-"""The Clipboard panel: everything you copy on the Mac, to copy again from the phone.
+"""The Clipboard panel: what you copied on the Mac in the last 30 minutes, to copy again from the phone.
 
 macOS doesn't announce copies, so the clipboard's change count is checked
 twice a second, which costs almost nothing. It's kept only while a screen
@@ -53,6 +53,8 @@ class Clipboard(Plugin):
         while self.running:
             time.sleep(CHECK_GAP)
             last = self.check(last)
+            if self.history.expire():  # copies older than 30 minutes go, even with no new ones
+                self.push({"type": "state", "app": self.name, "state": self.state()})
 
     def check(self, last: int) -> int:
         """Remember a new copy, if there is one. Returns the change count it saw."""

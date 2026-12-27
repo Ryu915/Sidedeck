@@ -52,7 +52,7 @@ export default function Clipboard({ state, send }) {
       </h2>
       {entries.length
         ? <ul>{entries.map((entry) => <Entry key={entry.id} entry={entry} send={send} read={(id) => send('clipboard', 'read', id)} />)}</ul>
-        : <p className="quiet">Copy something on your Mac and it appears here. Passwords are skipped.</p>}
+        : <p className="quiet">Copy something on your Mac and it appears here for 30 minutes. Passwords are skipped.</p>}
       {reading !== null && <Dialog title="Copied text" close={() => setReading(null)}><p className="full-text">{reading}</p></Dialog>}
     </section>
   )

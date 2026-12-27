@@ -21,7 +21,7 @@ The messages and song shown are made up.
 - See your desktops, with a picture of each and your own names for them, and tap one to go there
 - Push the Mac's cursor past the screen edge to use it on the phone
 - A Shelf: drag files across the edge onto the phone, or paste them, and drag or copy them back later
-- A clipboard history of everything you copy on the Mac, to copy again with a tap (passwords are skipped)
+- A clipboard history of what you copied on the Mac in the last 30 minutes, to copy again with a tap (passwords are skipped)
 - Media keys for other apps, such as YouTube in a browser
 - Live CPU, chip temperature, memory, storage, battery and network figures
 - Read whole WhatsApp notifications, clear them one by one, and see the unread count

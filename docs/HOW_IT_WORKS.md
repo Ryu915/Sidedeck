@@ -141,7 +141,8 @@ Files put on the Shelf are copied into `~/Library/Application Support/Sidedeck/s
 
 **How is the clipboard history kept?**
 macOS doesn't announce copies, so `plugins/clipboard.py` checks the clipboard's change count twice a second.
-Only while a screen shows the panel. Copies that password managers mark as concealed are never read.
+Only while a screen shows the panel. Copies that password managers mark as concealed are never read,
+and each copy is forgotten 30 minutes after it was last copied, pictures and all.
 
 **How does the phone's screen stay on?**
 The Wake Lock API does this, but only on HTTPS pages. On plain HTTP, `KeepAwake.jsx` plays a silent black video instead.

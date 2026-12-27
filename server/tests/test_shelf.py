@@ -1,5 +1,7 @@
 """Tests the Shelf and the clipboard history with a made-up clipboard, so they run on any computer."""
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -227,3 +229,22 @@ def test_copying_from_the_history(tmp_path, history):
 def test_hello_says_it_is_sidedeck():
     with TestClient(create_app([], "secret")) as client:
         assert client.get("/hello").json() == {"app": "sidedeck"}
+
+
+def test_copies_are_forgotten_after_30_minutes(history, tmp_path):
+    history.add({"text": "old"})
+    history.add({"png": PNG})
+    picture = history.picture(history.entries[0]["id"])
+    later = time.time() + clip_history.MAX_AGE + 1
+    assert history.expire(later)
+    assert history.entries == [] and not picture.exists()
+    assert not history.expire(later)  # nothing left to forget
+    assert ClipHistory(tmp_path / "clipboard").entries == []
+
+
+def test_copying_again_starts_the_30_minutes_again(history):
+    history.add({"text": "a"})
+    history.entries[0]["added"] -= clip_history.MAX_AGE - 5  # nearly run out
+    history.add({"text": "a"})
+    assert not history.expire(time.time() + 10)
+    assert [e["text"] for e in history.entries] == ["a"]
