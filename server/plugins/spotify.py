@@ -7,6 +7,7 @@ import threading
 import time
 
 from config import Settings
+from lyrics import Lyrics
 from mac import MacError, open_without_switching, run_applescript
 from plugins.base import Plugin, to_int
 
@@ -69,7 +70,10 @@ class Spotify(Plugin):
             "repeat": lambda _: tell("set repeating to not repeating"),
             "seek": self.seek,
             "restart": lambda _: self.restart(),
+            "lyrics": self.send_lyrics,
         }
+        self.lyrics = Lyrics()
+        self.push = lambda message: None
         self.restarting: dict | None = None  # what to show on the phone meanwhile
         self.restart_lock = threading.Lock()
         self.restarted_at = float("-inf")
@@ -77,6 +81,7 @@ class Spotify(Plugin):
         self.closing = threading.Event()
 
     def start(self, push) -> None:
+        self.push = push
         # Its own thread, so ads are skipped even while no phone is connected.
         threading.Thread(target=self.watch_for_ads, daemon=True).start()
 
@@ -102,6 +107,18 @@ class Spotify(Plugin):
         self.ad_restarted_at = time.monotonic()
         self.restart()
         return True
+
+    def send_lyrics(self, track_id) -> None:
+        """The phone asks for the words to the song playing now. They arrive as their own message."""
+        if not (self.settings and self.settings.values["lyrics"]):
+            raise ValueError("Lyrics are switched off in Sidedeck's settings")
+        now = self.read()
+        if now.get("id") != track_id or now.get("isAd"):
+            return  # the song changed meanwhile; the phone asks again for the new one
+        song = {key: now[key] for key in ("id", "title", "artist", "album", "duration")}
+        # Asking LRCLIB can take a moment, so the buttons stay quick meanwhile.
+        threading.Thread(target=lambda: self.push({"type": "lyrics", "id": track_id, **self.lyrics.get(song)}),
+                         daemon=True).start()
 
     def seek(self, value) -> None:
         # The phone sends milliseconds, but Spotify expects seconds here.

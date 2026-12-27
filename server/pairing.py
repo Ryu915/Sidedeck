@@ -46,20 +46,45 @@ def local_ip() -> str:
 
 def local_name() -> str:
     """This Mac's network name. It stays the same when the Wi-Fi address changes."""
-    result = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True)
-    return f"{result.stdout.strip()}.local"
+    try:
+        result = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True)
+        name = result.stdout.strip()
+    except OSError:  # not a Mac
+        name = ""
+    return f"{name or socket.gethostname().removesuffix('.local')}.local"
+
+
+def lan_addresses() -> list[str]:
+    """Every private address this Mac has, such as on Wi-Fi and Ethernet, for its certificate."""
+    import ipaddress
+
+    import psutil
+
+    found = {local_ip()}
+    for addresses in psutil.net_if_addrs().values():
+        for address in addresses:
+            if address.family == socket.AF_INET and ipaddress.ip_address(address.address).is_private:
+                found.add(address.address)
+    found.discard("127.0.0.1")
+    return sorted(found)
 
 
 def pairing_url(port: int, by_name: bool = False) -> str:
     # Browsers never send the part after "#" to a server, so the token
     # stays out of request logs.
     host = local_name() if by_name else local_ip()
-    return f"http://{host}:{port}/#token={get_token()}"
+    return f"https://{host}:{port}/#token={get_token()}"
 
 
-def qr_svg(port: int, by_name: bool = False) -> str:
-    """The same code as an image, for the settings page."""
-    image = qrcode.make(pairing_url(port, by_name), image_factory=SvgPathImage, border=2)
+def certificate_url(port: int, by_name: bool = False) -> str:
+    """Where the phone downloads Sidedeck's authority, to trust its HTTPS."""
+    host = local_name() if by_name else local_ip()
+    return f"https://{host}:{port}/sidedeck.crt"
+
+
+def qr_svg(port: int, by_name: bool = False, url: str | None = None) -> str:
+    """The same code as an image, for the settings page. Any other address can be given instead."""
+    image = qrcode.make(url or pairing_url(port, by_name), image_factory=SvgPathImage, border=2)
     return image.to_string(encoding="unicode")
 
 

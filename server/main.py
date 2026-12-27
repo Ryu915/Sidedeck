@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import socket
@@ -19,7 +20,7 @@ import autostart
 import permissions
 from config import PHONE_APP, Settings, installed_apps
 from mac import MacError
-from pairing import get_token, is_valid, print_qr, qr_svg, reset_token
+from pairing import certificate_url, get_token, is_valid, lan_addresses, local_name, print_qr, qr_svg, reset_token
 from plugins.base import Plugin
 from plugins.clipboard import Clipboard
 from plugins.cursor import Cursor
@@ -29,17 +30,20 @@ from plugins.launcher import Launcher
 from plugins.look import Look
 from plugins.media import Media
 from plugins.notes import Notes
+from plugins.sessions import Sessions
 from plugins.shelf import Shelf
 from plugins.spotify import Spotify
 from plugins.stats import Stats
 from plugins.system import System
 from plugins.whatsapp import WhatsApp
+from tls import Certificates
 
 PORT = int(os.environ.get("SIDEDECK_PORT", 8941))  # 8000 is the usual port for Python projects, so it often clashes
+# The phone connects to PORT over HTTPS. The settings page is on this Mac only, so it
+# gets a plain HTTP port of its own, which browsers on the Mac open without warnings.
+LOCAL_PORT = PORT - 1
 CURSOR_GAP = 0.012  # seconds between cursor updates
 SERVER_OPTIONS = {
-    "host": "0.0.0.0",
-    "port": PORT,
     "log_level": "warning",
     "ws_per_message_deflate": False,  # messages are tiny, so compressing them only adds delay
     "timeout_graceful_shutdown": 3,
@@ -54,8 +58,8 @@ def mac_only(request: Request) -> None:
     DNS rebinding, where a website makes its own name point at your computer.
     """
     local = request.client and request.client.host == "127.0.0.1"
-    if not local or request.headers.get("host") != f"127.0.0.1:{PORT}":
-        raise HTTPException(403, f"Open http://127.0.0.1:{PORT}/settings on your Mac")
+    if not local or request.headers.get("host") != f"127.0.0.1:{LOCAL_PORT}":
+        raise HTTPException(403, f"Open http://127.0.0.1:{LOCAL_PORT}/settings on your Mac")
 
 
 def create_app(plugins: list[Plugin], token: str, settings: Settings | None = None) -> FastAPI:
@@ -117,12 +121,17 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
         if not action:
             await phone.send_json({"type": "error", "message": "Unknown action"})
             return
+        # A tapped button sends a number, and gets it back once its action is done, so it can react.
+        ack = message.get("ack")
+        ack = ack if isinstance(ack, int) and not isinstance(ack, bool) else None
         try:
             notice = await asyncio.to_thread(action, message.get("value"))
             if notice:
                 await phone.send_json({"type": "notice", "message": notice})
+            if ack is not None:
+                await phone.send_json({"type": "done", "ack": ack})
         except (MacError, ValueError, TypeError) as error:
-            await phone.send_json({"type": "error", "message": str(error)})
+            await phone.send_json({"type": "error", "message": str(error), "ack": ack})
         await broadcast(plugin)  # show the result without waiting for the next update
 
     @asynccontextmanager
@@ -198,6 +207,16 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
             raise HTTPException(404)
         return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
+    @app.get("/sidedeck.crt")
+    def authority() -> Response:
+        """The certificate the phone installs to trust Sidedeck. It's public: it holds no key."""
+        try:
+            pem = Certificates().authority_pem()
+        except OSError:
+            raise HTTPException(404)  # not made yet, as when running without HTTPS in tests
+        return Response(pem, media_type="application/x-x509-ca-cert",
+                        headers={"Content-Disposition": 'attachment; filename="Sidedeck.crt"'})
+
     @app.get("/hello")
     def hello() -> dict:
         """Lets a second copy of Sidedeck tell that the port is taken by Sidedeck, not another program."""
@@ -232,6 +251,11 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
             if "look" in by_name:
                 await broadcast(by_name["look"])  # phones update straight away
             return settings.values
+
+        @app.get("/api/certificate.svg", dependencies=[Depends(mac_only)])
+        def certificate_code(by_name: bool = False) -> Response:
+            return Response(qr_svg(PORT, url=certificate_url(PORT, by_name)), media_type="image/svg+xml",
+                            headers={"Cache-Control": "no-store"})
 
         @app.get("/api/pairing.svg", dependencies=[Depends(mac_only)])
         def pairing_code(by_name: bool = False) -> Response:
@@ -304,14 +328,41 @@ def make_plugins(settings: Settings) -> list[Plugin]:
         Desktops(settings),
         Shelf(),
         Clipboard(settings),
+        Sessions(),
         Notes(),
         Keyboard(),
     ]
 
 
 def already_running() -> bool:
+    return any(_port_used(port) for port in (PORT, LOCAL_PORT))
+
+
+def _port_used(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        return s.connect_ex(("127.0.0.1", PORT)) == 0
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def make_servers(app: FastAPI) -> tuple[uvicorn.Server, uvicorn.Server]:
+    """One server for the phone, over HTTPS on the network, and one for this Mac's settings page."""
+    cert, key = Certificates(mac_name=socket.gethostname().removesuffix(".local")).ready(
+        lan_addresses(), [local_name()])
+    phone = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=PORT, ssl_certfile=str(cert),
+                                          ssl_keyfile=str(key), **SERVER_OPTIONS))
+    # The app starts its plug-ins once, with the phone's server, so this one skips that.
+    mac = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=LOCAL_PORT, lifespan="off", **SERVER_OPTIONS))
+    mac.capture_signals = contextlib.nullcontext  # the phone's server takes Control-C for both
+    return phone, mac
+
+
+async def serve(phone: uvicorn.Server, mac: uvicorn.Server) -> None:
+    """Run both servers until the phone's stops, then stop the other too."""
+    mac_task = asyncio.create_task(mac.serve())
+    try:
+        await phone.serve()
+    finally:
+        mac.should_exit = True
+        await mac_task
 
 
 def port_owner() -> str | None:
@@ -319,13 +370,13 @@ def port_owner() -> str | None:
     if not already_running():
         return None
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/hello", timeout=2) as answer:
+        with urllib.request.urlopen(f"http://127.0.0.1:{LOCAL_PORT}/hello", timeout=2) as answer:
             if json.load(answer).get("app") == "sidedeck":
                 return "Sidedeck"
     except (OSError, ValueError, AttributeError):
         pass  # not Sidedeck, or not answering
     try:
-        found = subprocess.run(["lsof", "-nP", f"-iTCP:{PORT}", "-sTCP:LISTEN", "-Fc"],
+        found = subprocess.run(["lsof", "-nP", f"-iTCP:{PORT}", f"-iTCP:{LOCAL_PORT}", "-sTCP:LISTEN", "-Fc"],
                                capture_output=True, text=True, timeout=5).stdout
         names = [line[1:] for line in found.splitlines() if line.startswith("c")]
     except (OSError, subprocess.SubprocessError):
@@ -336,8 +387,8 @@ def port_owner() -> str | None:
 def port_taken_message(owner: str) -> str:
     if owner == "Sidedeck":
         return "Sidedeck is already running. To show the pairing code, add --qr"
-    return (f"{owner} is using port {PORT}, which Sidedeck needs. Close it, or start Sidedeck "
-            f"on another port with SIDEDECK_PORT=<number>.")
+    return (f"{owner} is using port {PORT} or {LOCAL_PORT}, which Sidedeck needs. Close it, or start "
+            f"Sidedeck on other ports with SIDEDECK_PORT=<number>.")
 
 
 def main() -> None:
@@ -376,8 +427,8 @@ def main() -> None:
     settings = Settings()
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log
         print_qr(PORT, args.by_name)
-        print(f"Choose apps and colours: http://127.0.0.1:{PORT}/settings\n")
-    uvicorn.run(create_app(make_plugins(settings), get_token(), settings), **SERVER_OPTIONS)
+        print(f"Choose apps and colours: http://127.0.0.1:{LOCAL_PORT}/settings\n")
+    asyncio.run(serve(*make_servers(create_app(make_plugins(settings), get_token(), settings))))
 
 
 if __name__ == "__main__":

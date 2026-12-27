@@ -1,8 +1,9 @@
+import { IKIGAI, IKIGAI_GROUPS } from './ikigai'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2, X } from 'lucide-react'
 import './settings.css'
 
-const PANELS = { apps: 'Quick apps', spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion', desktops: 'Desktops', shelf: 'Shelf', clipboard: 'Clipboard history' }
+const PANELS = { apps: 'Quick apps', spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion', desktops: 'Desktops', shelf: 'Shelf', clipboard: 'Clipboard history', sessions: 'Claude Code sessions' }
 const MAX_SCREENS = 10 // must match config.py
 const ACCENTS = { 'Electric blue': '#2bb3ff', Ice: '#a8e4ff', Mint: '#4df0c0', Amber: '#ffb347', White: '#ffffff' }
 
@@ -40,6 +41,20 @@ function Pairing() {
     <img className="qr" src={`/api/pairing.svg?by_name=${byName}`} alt="Pairing code to scan with your phone" />
     <p className="quiet">Scan with your phone, on the same Wi-Fi. Keep it private.</p>
     <label className="line"><input type="checkbox" checked={byName} onChange={(e) => setByName(e.target.checked)} />Use my Mac’s name, so it keeps working if the address changes</label>
+    <details className="trust">
+      <summary>Stop the “not private” warning on the phone</summary>
+      <p className="quiet">The phone talks to your Mac over HTTPS, so nobody else on the Wi-Fi can read it. Your Mac signs its own
+        certificate, which the phone doesn’t know yet, so the first time it warns you. To trust Sidedeck for good:</p>
+      <img className="qr" src={`/api/certificate.svg?by_name=${byName}`} alt="Code that downloads Sidedeck’s certificate" />
+      <ol className="quiet">
+        <li>Scan this with the phone. If Chrome warns, tap Advanced, then Proceed. Sidedeck.crt downloads.</li>
+        <li>On Android, open Settings and search for “CA certificate”, or go to Security, More security settings,
+          Encryption & credentials, Install a certificate, CA certificate. Choose Sidedeck.crt.</li>
+        <li>Open Sidedeck on the phone again. The warning is gone.</li>
+      </ol>
+      <p className="quiet">This certificate only works for home network addresses and .local names, never for real websites.
+        Android may say your network “may be monitored”: that’s its standard note for any certificate you add.</p>
+    </details>
   </>
 }
 
@@ -229,10 +244,31 @@ export default function Settings() {
             onChange={(e) => changeScreen({ panels: { ...panels, [key]: e.target.checked } })} />{label}</label>))}
       </section>
       <section>
-        <h2>Glass on every screen</h2>
-        {[['glass', 'Strength'], ['glow', 'Glow']].map(([key, label]) => (
-          <label key={key} className="line">{label}<input type="range" min={0} max={100} value={settings[key]}
-            onChange={(e) => change({ [key]: Number(e.target.value) })} /><output>{settings[key]}</output></label>))}
+        <h2>Design</h2>
+        <label className="line">Theme
+          <select value={settings.theme ?? 'classic'} onChange={(e) => change({ theme: e.target.value })}>
+            <option value="classic">Classic: glowing glass</option>
+            <option value="calm">Calm: quiet glass, small headings, gliding motion, two panels beside the player</option>
+            <option value="glass">Glass: frosted panels floating over the song’s colours</option>
+            <option value="ikigai">Ikigai: calm and still, with a Japanese serif, in 18 traditional colours</option>
+          </select></label>
+        {settings.theme === 'ikigai' && <div className="ikigai-colours">
+          {IKIGAI_GROUPS.map(([group, belongs]) => (
+            <div className="line" key={group}>{group}
+              <div className="swatches">{Object.entries(IKIGAI).filter(([, colours]) => belongs(colours)).map(([key, colours]) => (
+                <button key={key} aria-label={colours.name} title={colours.name} aria-pressed={(settings.ikigaiColours ?? 'shu') === key}
+                  style={{ background: colours.accent, boxShadow: `inset 0 0 0 4px ${colours.ground}, inset 0 0 0 6px ${colours.text}` }}
+                  onClick={() => change({ ikigaiColours: key })} />))}</div></div>))}
+          <p className="quiet">{IKIGAI[settings.ikigaiColours ?? 'shu']?.name}</p></div>}
+        {settings.theme === 'glass' && <label className="line"><input type="checkbox" checked={settings.glassCover !== false}
+          onChange={(e) => change({ glassCover: e.target.checked })} />Use the playing song’s cover as the background. Off, it’s plain black</label>}
+        {/* Only Classic draws this glass, so the other themes don't show its sliders. */}
+        {(settings.theme ?? 'classic') === 'classic' && <>
+          <h2>Glass on every screen</h2>
+          {[['glass', 'Strength'], ['glow', 'Glow']].map(([key, label]) => (
+            <label key={key} className="line">{label}<input type="range" min={0} max={100} value={settings[key]}
+              onChange={(e) => change({ [key]: Number(e.target.value) })} /><output>{settings[key]}</output></label>))}
+        </>}
         <label className="line">Player side
           <select value={settings.playerSide} onChange={(e) => change({ playerSide: e.target.value })}>
             <option value="right">Right</option><option value="left">Left</option>
@@ -250,14 +286,16 @@ export default function Settings() {
         <h2>Desktops panel</h2>
         <label className="line">Size<input type="range" min={100} max={320} step={10} value={settings.desktopSize}
           onChange={(e) => change({ desktopSize: Number(e.target.value) })} /><output>{settings.desktopSize}</output></label>
-        <h2>Accent colour</h2>
+        <h2>Accent colour{settings.theme === 'ikigai' && <span className="quiet"> (Ikigai uses its own colours, above)</span>}</h2>
         <div className="swatches">{Object.entries(ACCENTS).map(([name, colour]) => (
           <button key={name} aria-label={name} aria-pressed={settings.accent === colour} style={{ background: colour }} onClick={() => change({ accent: colour })} />))}
           <label>Custom<input type="color" value={settings.accent} onChange={(e) => change({ accent: e.target.value })} /></label></div>
         <h2>Spotify</h2>
         <label className="line"><input type="checkbox" checked={settings.restartOnAds} onChange={(e) => change({ restartOnAds: e.target.checked })} />Restart it when an ad plays, so it moves on to the next song</label>
+        <label className="line"><input type="checkbox" checked={settings.lyrics} onChange={(e) => change({ lyrics: e.target.checked })} />Show the words under the song, lit up as they’re sung. To find them, the song’s title, artist and length go to lrclib.net</label>
         <h2>Phone screen</h2>
         <label className="line"><input type="checkbox" checked={settings.keepAwake} onChange={(e) => change({ keepAwake: e.target.checked })} />Keep it on while Sidedeck is open</label>
+        <label className="line"><input type="checkbox" checked={settings.haptics} onChange={(e) => change({ haptics: e.target.checked })} />Vibrate gently when you tap, so buttons feel like buttons (Android)</label>
         <h2>Mac cursor</h2>
         <label className="line">Push past this edge to reach the phone
           <select value={settings.cursorEdge} onChange={(e) => change({ cursorEdge: e.target.value })}>

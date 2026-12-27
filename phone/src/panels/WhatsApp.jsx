@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Ellipsis, X } from 'lucide-react'
 import Dialog from '../Dialog'
+import useLeaving from '../useLeaving'
 
 const clock = (time) => new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
@@ -8,7 +9,8 @@ export default function WhatsApp({ state, send }) {
   const { messages = [], unread, needsAccess } = state
   // Keep the message itself, so it stays open even if it's cleared on the Mac.
   const [reading, setReading] = useState(null)
-  const dismiss = (message) => send('whatsapp', 'dismiss', message.id)
+  const [leaving, leave] = useLeaving()
+  const dismiss = (message) => leave(message.id, () => send('whatsapp', 'dismiss', message.id))
 
   return (
     <section className="glass messages" aria-label="WhatsApp notifications">
@@ -17,7 +19,7 @@ export default function WhatsApp({ state, send }) {
       {needsAccess ? <p className="quiet">To see messages, give Sidedeck Full Disk Access on your Mac, then restart it.</p>
         : messages.length ? (
           <ul>{messages.map((m) => (
-            <li key={m.id} className="row">
+            <li key={m.id} className={`row ${leaving.has(m.id) ? 'leaving' : ''}`}>
               <button className="message-row" onClick={() => setReading(m)}>
                 <strong>{m.sender}{m.group && <span>{m.group}</span>}</strong>
                 <time>{clock(m.time)}</time>

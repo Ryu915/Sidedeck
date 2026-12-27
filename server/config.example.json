@@ -4,7 +4,7 @@
       "id": "main",
       "name": "Main",
       "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome", "Visual Studio Code"],
-      "panels": { "apps": true, "spotify": true, "whatsapp": true, "system": true, "media": true, "stats": true, "notes": false, "desktops": false, "shelf": false, "clipboard": false }
+      "panels": { "apps": true, "spotify": true, "whatsapp": true, "system": true, "media": true, "stats": true, "notes": false, "desktops": false, "shelf": false, "clipboard": false, "sessions": false }
     }
   ],
   "iconSize": 40,
@@ -17,7 +17,12 @@
   "glow": 50,
   "playerSide": "right",
   "keepAwake": true,
+  "haptics": true,
+  "theme": "classic",
+  "ikigaiColours": "shu",
+  "glassCover": true,
   "cursorEdge": "right",
   "restartOnAds": false,
+  "lyrics": true,
   "desktopNames": {}
 }

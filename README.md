@@ -15,20 +15,46 @@ The messages and song shown are made up.
 - Notes kept in Notion, typed on the phone with the Mac's keyboard
 - Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
 - Restart Spotify and carry on from the same place, or have it restart by itself when an ad plays
-- Live song title, artist and cover
+- Live song title, artist and cover. Tap the title for synced lyrics, with the line being sung lit up; tap it again to hide them
+- A compact player, with the seek bar, buttons and volume kept small so the cover, title and lyrics get the room
 - Mac volume, mute, lock, screen off, screenshots and screen recording
 - Tap an app icon again to move through its windows, across Chrome profiles too
 - See your desktops, with a picture of each and your own names for them, and tap one to go there
 - Push the Mac's cursor past the screen edge to use it on the phone
 - A Shelf: drag files across the edge onto the phone, or paste them, and drag or copy them back later
 - A clipboard history of what you copied on the Mac in the last 30 minutes, to copy again with a tap (passwords are skipped)
+- See which Claude Code sessions are working, and which are waiting for your answer
 - Media keys for other apps, such as YouTube in a browser
-- Live CPU, chip temperature, memory, storage, battery and network figures
+- Live CPU, chip temperature, memory, storage, battery and network figures, in green, yellow or red by how they're doing
 - Read whole WhatsApp notifications, clear them one by one, and see the unread count
 - Keeps the phone's screen on
+- Four [themes](#themes), from glowing glass to calm Japanese paper and ink
+- Buttons give a small hop once the Mac has done what you asked
 - Set up screens, apps, panels, icon and note text sizes, and colours from a settings page on the Mac
 - Open chosen Mac apps with one tap
 - Pair by QR code, and reconnect automatically
+- Encrypted with HTTPS on your Wi-Fi, using a certificate your Mac makes for itself
+
+## Themes
+
+Choose one under **Design** in Sidedeck's settings. The phone changes straight away.
+
+| Theme | Look |
+|---|---|
+| Classic | Glowing glass panels on black. Its glass strength and glow can be adjusted |
+| Calm | Quiet and roomy: one soft glass, small grey headings, gliding motion, and at most two panels beside the player. Extra panels move to a page of their own |
+| Glass | Frosted panels floating over the playing song's cover colours. Or switch off the cover for plain black |
+| Ikigai | Still and unhurried, with a Japanese serif, thin lines instead of boxes, and an ensō when a song has no cover |
+
+Ikigai comes in 18 traditional Japanese colour sets, each with its own background, text and accent:
+
+| Set | Colours |
+|---|---|
+| Night | Dark, tinted backgrounds: vermilion, indigo, matcha, cherry blossom, kerria gold, wisteria and ink |
+| Paper | Ink on light paper: washi with vermilion, cotton with indigo, ash with moss, and pale rose |
+| Bold | A coloured background with one accent that stands out: gold on navy, coral on jade, matcha on red bean, gold on plum, blossom at night, orange on slate, and vermilion on sky |
+
+In every theme, Stats stay green, yellow and red so a warning always looks like one.
 
 ## Built with
 
@@ -73,6 +99,12 @@ don't need messages. macOS also asks before Sidedeck first controls Spotify or u
 
 Scan the code under **Pair a phone** with the phone's camera. Tap the page once, so the screen can stay on.
 
+The connection is encrypted with a certificate your Mac makes for itself, so the first time the phone's browser
+warns that it isn't private. Tap **Advanced**, then **Proceed**. To stop the warning for good, open
+**Stop the "not private" warning** under **Pair a phone** and follow its steps: scan its code to download
+`Sidedeck.crt`, then on Android open Settings, search for "CA certificate" and install it.
+Android may then say your network "may be monitored", which is its standard note for any certificate you add.
+
 ### 4. Connect Notion, if you want notes
 
 Follow the steps under **Notion** in Sidedeck's window, then switch on the **Notion** panel for a screen. Notion's free plan is enough.
@@ -90,6 +122,8 @@ git pull
 
 The app isn't signed with an Apple developer certificate, so macOS treats each build as a new app.
 Remove Sidedeck from the three permission lists and add it again.
+
+If you're updating from a version before HTTPS, scan the pairing code again: the old `http://` address no longer works.
 
 ## Run it from Terminal instead
 
@@ -119,10 +153,16 @@ Permissions then belong to your terminal app, and Full Disk Access would apply t
 | A note can't be edited | It has something a text box can't show. Tap the arrow to open it in Notion |
 | "Sidedeck is already running" | Quit the other copy, in the menu bar or Terminal |
 | The phone's screen turns off | Tap the page once, and turn off battery saver |
+| The browser says the connection isn't private | Install Sidedeck's certificate, as in [Pair the phone](#3-pair-the-phone) |
+| The old link stopped working after updating | The phone now uses `https://`. Scan the pairing code again |
+| No lyrics appear | Tap the song's name. LRCLIB may not have that song, and lyrics can be switched off in settings |
+| A Claude Code session shows the wrong state | Sessions update when Claude Code writes its status. Waiting turns to idle after 30 minutes |
 
 ## Settings
 
-Open the Mac app's window, or http://127.0.0.1:8941/settings on the Mac. Changes appear on the phone straight away.
+Open the Mac app's window, or http://127.0.0.1:8940/settings on the Mac. Changes appear on the phone straight away.
+Besides screens, apps and panels, you can choose the theme and its colours, the player's side, icon and text sizes,
+whether lyrics are looked up, and the Spotify ad restart.
 They're saved in `~/Library/Application Support/Sidedeck`, outside the project.
 
 ## Security
@@ -131,7 +171,10 @@ They're saved in `~/Library/Application Support/Sidedeck`, outside the project.
 - Phones can only run actions on a fixed list. They can't send commands or scripts.
 - Settings can only be changed from the Mac itself.
 - Your Notion key stays on the Mac, in a file only your user can read, and is sent only to Notion.
-- Traffic, including messages, notes and what you type in them, isn't encrypted, so use it on a home network, not public Wi-Fi.
+- The phone connects over HTTPS, with a certificate your Mac makes for itself. Settings show how to install it on the phone, so the browser stops warning. It only works for home network addresses, never for real websites.
+- The settings page is plain HTTP on port 8940, which only the Mac itself can reach.
+- Lyrics: to find a song's words, its title, artist, album and length go to [LRCLIB](https://lrclib.net). Switch this off in settings.
+- Claude Code sessions: Sidedeck reads only each session's status file in `~/.claude/sessions`, never your conversations.
 
 ## Develop
 

@@ -4,6 +4,7 @@ It runs the same server as main.py, on a second thread, because macOS insists
 that windows and menus are handled by the main thread.
 """
 
+import asyncio
 import logging
 import logging.handlers
 import sys
@@ -13,17 +14,16 @@ from pathlib import Path
 
 import AppKit
 import objc
-import uvicorn
 import WebKit
 from Foundation import NSURL, NSObject, NSURLRequest
 
 import autostart
 from config import Settings
 from drop_zone import DropZone
-from main import PORT, SERVER_OPTIONS, create_app, make_plugins, port_owner
+from main import LOCAL_PORT, PORT, create_app, make_plugins, make_servers, port_owner, serve
 from pairing import get_token
 
-SETTINGS_URL = f"http://127.0.0.1:{PORT}/settings"
+SETTINGS_URL = f"http://127.0.0.1:{LOCAL_PORT}/settings"
 
 
 class AppDelegate(NSObject):
@@ -41,7 +41,7 @@ class AppDelegate(NSObject):
                 alert.setInformativeText_("Close the copy in Terminal with Control-C, then open Sidedeck again.")
             else:
                 alert.setMessageText_(f"{owner} is using Sidedeck's port")
-                alert.setInformativeText_(f"Sidedeck needs port {PORT}. Close {owner}, then open Sidedeck again.")
+                alert.setInformativeText_(f"Sidedeck needs ports {PORT} and {LOCAL_PORT}. Close {owner}, then open Sidedeck again.")
             AppKit.NSApp.activateIgnoringOtherApps_(True)
             alert.runModal()
             self.server = None
@@ -62,11 +62,11 @@ class AppDelegate(NSObject):
         # Drags need a window, so only the app can carry them to and from the Shelf.
         by_name["cursor"].drops = DropZone(by_name["shelf"])
         app = create_app(plugins, get_token(), settings)
-        self.server = uvicorn.Server(uvicorn.Config(app, **SERVER_OPTIONS))
-        self.thread = threading.Thread(target=self.server.run, daemon=True)
+        self.server, mac_server = make_servers(app)
+        self.thread = threading.Thread(target=asyncio.run, args=(serve(self.server, mac_server),), daemon=True)
         self.thread.start()
         deadline = time.monotonic() + 10
-        while not self.server.started and self.thread.is_alive() and time.monotonic() < deadline:
+        while not (self.server.started and mac_server.started) and self.thread.is_alive() and time.monotonic() < deadline:
             time.sleep(0.05)
 
     @objc.python_method

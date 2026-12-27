@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Deck from './Deck'
 
 // Made-up content, so the preview never shows real messages.
-const SAMPLE = {
+export const SAMPLE = {
   spotify: { status: 'paused', title: 'Song title', artist: 'Artist', art: null, duration: 214000, position: 72000, shuffle: false, repeat: true },
   system: { volume: 60, muted: false, recording: false },
   stats: { cpu: 24, temperature: 48, memory: 61, disk: 54, battery: 88, charging: false, download: 820000, upload: 64000 },
@@ -25,6 +25,10 @@ const SAMPLE = {
     { id: 'a', kind: 'text', text: 'Meeting moved to 4pm', added: Date.now() / 1000 - 30 },
     { id: 'b', kind: 'files', names: ['Invoice.pdf'], added: Date.now() / 1000 - 900 },
     { id: 'c', kind: 'text', text: 'https://example.com/a-long-link', added: Date.now() / 1000 - 7200 },
+  ] },
+  sessions: { installed: true, sessions: [
+    { id: 'a', project: 'website', branch: 'main', title: 'Fix the checkout button', state: 'waiting', since: 40 },
+    { id: 'b', project: 'api', branch: 'feat/search', title: 'Add search to orders', state: 'working', since: 300 },
   ] },
   notes: { connected: true, open: null, notes: [
     { id: 'a', title: 'Shopping', edited: Date.now() },

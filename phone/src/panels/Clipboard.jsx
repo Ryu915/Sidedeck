@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Ellipsis, Files, Trash2, X } from 'lucide-react'
 import Dialog from '../Dialog'
 import usePicture from '../usePicture'
+import useLeaving from '../useLeaving'
 
 function ago(seconds) {
   const gone = Date.now() / 1000 - seconds
@@ -11,11 +12,11 @@ function ago(seconds) {
   return `${Math.floor(gone / 86400)}d`
 }
 
-function Entry({ entry, send, read }) {
+function Entry({ entry, send, read, leaving, leave }) {
   const src = usePicture(entry.kind === 'picture' && `/clipboard/${entry.id}.png`)
   const label = entry.kind === 'text' ? entry.text : entry.kind === 'files' ? entry.names.join(', ') : 'Picture'
   return (
-    <li className="row">
+    <li className={`row ${leaving ? 'leaving' : ''}`}>
       <button className="clip" aria-label={`Copy ${label}`} onClick={() => send('clipboard', 'copy', entry.id)}>
         {entry.kind === 'picture' && <span className="thumb">{src && <img src={src} alt="" />}</span>}
         {entry.kind === 'files' && <Files size={18} aria-hidden className="quiet" />}
@@ -25,7 +26,7 @@ function Entry({ entry, send, read }) {
       {/* An empty slot when there's no more to read, so the buttons line up from row to row. */}
       {entry.long ? <button className="icon-button" aria-label="Read all of it" onClick={() => read(entry.id)}><Ellipsis size={18} /></button>
         : <span className="icon-slot" />}
-      <button className="icon-button" aria-label="Remove from the history" onClick={() => send('clipboard', 'remove', entry.id)}><X size={17} /></button>
+      <button className="icon-button" aria-label="Remove from the history" onClick={() => leave(entry.id, () => send('clipboard', 'remove', entry.id))}><X size={17} /></button>
     </li>
   )
 }
@@ -35,6 +36,7 @@ export default function Clipboard({ state, send }) {
   const { entries = [] } = state
   const [clearing, setClearing] = useState(false)
   const [reading, setReading] = useState(null)
+  const [leaving, leave] = useLeaving()
 
   // The whole of a long text arrives on its own, when asked for.
   useEffect(() => {
@@ -51,7 +53,8 @@ export default function Clipboard({ state, send }) {
           : <button className="icon-button" aria-label="Forget everything" onClick={() => setClearing(true)}><Trash2 size={17} /></button>}</span>}
       </h2>
       {entries.length
-        ? <ul>{entries.map((entry) => <Entry key={entry.id} entry={entry} send={send} read={(id) => send('clipboard', 'read', id)} />)}</ul>
+        ? <ul>{entries.map((entry) => <Entry key={entry.id} entry={entry} send={send} read={(id) => send('clipboard', 'read', id)}
+          leaving={leaving.has(entry.id)} leave={leave} />)}</ul>
         : <p className="quiet">Copy something on your Mac and it appears here for 30 minutes. Passwords are skipped.</p>}
       {reading !== null && <Dialog title="Copied text" close={() => setReading(null)}><p className="full-text">{reading}</p></Dialog>}
     </section>

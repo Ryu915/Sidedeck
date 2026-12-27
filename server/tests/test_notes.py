@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from config import Settings
-from main import PORT, create_app
+from main import LOCAL_PORT, create_app
 from notion import NotionError, from_markdown, is_plain, page_id, to_markdown
 from plugins import notes as module
 from plugins.notes import Notes
@@ -248,10 +248,10 @@ def test_key_stays_on_the_mac(tmp_path):
     plugin = Notes(tmp_path / "notion.json", tmp_path / "drafts.json", FakeNotion)
     app = create_app([plugin], "t", Settings(tmp_path / "config.json"))
     body = {"key": "ntn_secret", "page": LINK}
-    with TestClient(app, base_url=f"http://127.0.0.1:{PORT}", client=("192.168.1.9", 5000)) as phone:
+    with TestClient(app, base_url=f"http://127.0.0.1:{LOCAL_PORT}", client=("192.168.1.9", 5000)) as phone:
         assert phone.put("/api/notion", json=body).status_code == 403
         assert phone.get("/api/notion").status_code == 403
-    with TestClient(app, base_url=f"http://127.0.0.1:{PORT}", client=("127.0.0.1", 5000)) as mac:
+    with TestClient(app, base_url=f"http://127.0.0.1:{LOCAL_PORT}", client=("127.0.0.1", 5000)) as mac:
         assert mac.put("/api/notion", json={"key": "", "page": LINK}).status_code == 422
         assert mac.put("/api/notion", json=body).json() == {"connected": True, "page": "My notes"}
         assert "ntn_secret" not in mac.get("/api/notion").text + json.dumps(plugin.state())

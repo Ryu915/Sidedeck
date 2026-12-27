@@ -144,8 +144,20 @@ macOS doesn't announce copies, so `plugins/clipboard.py` checks the clipboard's 
 Only while a screen shows the panel. Copies that password managers mark as concealed are never read,
 and each copy is forgotten 30 minutes after it was last copied, pictures and all.
 
+**How are Claude Code sessions watched?**
+Claude Code keeps a small status file for each open session in `~/.claude/sessions`, saying whether it's busy or idle.
+`plugins/sessions.py` reads those once a second, and checks the process is still running. A session that finished,
+and was asked something, counts as waiting for you for 30 minutes. When one goes from working to waiting, the phone
+shows a notice and vibrates. Conversations are never read.
+
+**How do lyrics stay in time?**
+When the song changes, the phone asks for its lyrics. `lyrics.py` asks LRCLIB for the song by title, artist, album and
+length, and gets lines stamped with times, such as `[01:23.45] words`. The phone already works out the song's position
+between the Mac's once-a-second updates, so it lights the last line whose time has passed, a quarter second early,
+and slides the list to keep that line in the middle. Each song is asked for once while Sidedeck runs.
+
 **How does the phone's screen stay on?**
-The Wake Lock API does this, but only on HTTPS pages. On plain HTTP, `KeepAwake.jsx` plays a silent black video instead.
+The Wake Lock API does this, which needs HTTPS. If the browser refuses it, `KeepAwake.jsx` plays a silent black video instead.
 
 **How are messages cleared?**
 The phone sends a notification's number, and the server adds it to a list of hidden ones. Only numbers are saved, never message text.
@@ -163,7 +175,7 @@ Only with CSS. Nothing sits behind the panels to blur, so gradients imitate ligh
 - **Notion key:** it can be set from the Mac's settings page but never read back, and is sent only to Notion.
 - **Shelf and clipboard:** the phone can only pick items the Mac stored, by their id, so it can't put anything of its own on the Mac's clipboard. Pictures and files are sent only with the pairing token. The history stays on the Mac, skips passwords, and can be cleared from the phone.
 - **Keyboard:** keys go to the phone only while a note has focus there, and Esc always ends it. The phone can set the Mac's clipboard only just after you press Command-C.
-- **Known weakness:** traffic uses plain HTTP, so someone on the same Wi-Fi could read the token, messages and notes. HTTPS would fix that.
+- **HTTPS:** the phone connects over HTTPS, so nobody else on the Wi-Fi can read the token, messages, notes or clipboard. `tls.py` makes a small certificate authority on the Mac and signs a certificate for its Wi-Fi address and `.local` name. The authority carries a name constraint, so it can only vouch for home network addresses and `.local` names, never a real website. The settings page has its own plain HTTP port that only this Mac can reach, so the Mac never sees a certificate warning.
 
 ## When things go wrong
 
