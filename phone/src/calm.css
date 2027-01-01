@@ -35,7 +35,6 @@
 .deck.calm .toast { background: #1a1b1e; box-shadow: inset 0 0 0 1px var(--rim); }
 .deck.calm .desktop[aria-current=true] .shot { box-shadow: 0 0 0 2px var(--accent); }
 .deck.calm .session.waiting .light { box-shadow: 0 0 0 3px rgb(48 209 88 / .2); }
-.deck.calm .remote-cursor { box-shadow: none; }
 
 /* 2. Headings: small grey capitals. Buttons inside a heading stay ordinary words. */
 .deck.calm h2 {
