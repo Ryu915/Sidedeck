@@ -152,3 +152,62 @@ def press_media_key(code: int) -> None:
             -1,
         )
         Quartz.CGEventPost(Quartz.kCGHIDEventTap, event.CGEvent())
+
+
+# Every Quartz function Sidedeck uses. A test checks that none is missing.
+QUARTZ_FUNCTIONS = (
+    "CFMachPortCreateRunLoopSource",
+    "CFRunLoopAddSource",
+    "CFRunLoopGetCurrent",
+    "CFRunLoopRun",
+    "CGAssociateMouseAndMouseCursorPosition",
+    "CGBitmapContextCreate",
+    "CGBitmapContextCreateImage",
+    "CGColorSpaceCreateDeviceRGB",
+    "CGContextDrawImage",
+    "CGContextFillRect",
+    "CGContextSetInterpolationQuality",
+    "CGContextSetRGBFillColor",
+    "CGDisplayBounds",
+    "CGEventCreateKeyboardEvent",
+    "CGEventCreateMouseEvent",
+    "CGEventGetFlags",
+    "CGEventGetIntegerValueField",
+    "CGEventGetLocation",
+    "CGEventKeyboardGetUnicodeString",
+    "CGEventMaskBit",
+    "CGEventPost",
+    "CGEventSetFlags",
+    "CGEventSetIntegerValueField",
+    "CGEventSourceButtonState",
+    "CGEventTapCreate",
+    "CGEventTapEnable",
+    "CGGetDisplaysWithPoint",
+    "CGImageDestinationAddImage",
+    "CGImageDestinationCreateWithData",
+    "CGImageDestinationFinalize",
+    "CGMainDisplayID",
+    "CGPreflightPostEventAccess",
+    "CGPreflightScreenCaptureAccess",
+    "CGRectMake",
+    "CGRequestPostEventAccess",
+    "CGRequestScreenCaptureAccess",
+    "CGWarpMouseCursorPosition",
+    "CGWindowListCopyWindowInfo",
+    "CGWindowListCreateImageFromArray",
+)
+
+
+def load_quartz() -> None:
+    """Look up each Quartz function once, before any threads start.
+
+    PyObjC finds a function the first time it's used, and isn't thread-safe while doing so:
+    if two threads want the same one at once, one fails with a KeyError. That stopped the
+    cursor or the keyboard from working until Sidedeck was opened again.
+    """
+    try:
+        import Quartz
+    except ImportError:  # not a Mac, such as when the tests run on GitHub
+        return
+    for name in QUARTZ_FUNCTIONS:
+        getattr(Quartz, name)

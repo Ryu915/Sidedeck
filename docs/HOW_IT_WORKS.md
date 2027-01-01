@@ -84,7 +84,7 @@ Settings from before screens existed become the first screen. See `upgrade` in `
 
 **How does the cursor get onto the phone?**
 Pushing 100 points past the screen edge starts it. `cursor.py` then blocks mouse events from reaching the Mac and sends
-positions to the phone, which draws a dot and turns clicks into taps. `crossing.py` holds the arithmetic, kept separate
+positions to the phone, which draws the Mac's arrow and turns clicks into taps. `crossing.py` holds the arithmetic, kept separate
 from the macOS code so it can be tested anywhere. If the last phone disconnects, the cursor goes straight back to the Mac.
 
 **How do notes reach Notion?**
