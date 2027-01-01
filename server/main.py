@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 import autostart
 import permissions
 from config import PHONE_APP, Settings, installed_apps
-from mac import MacError
+from mac import MacError, load_quartz
 from pairing import certificate_url, get_token, is_valid, lan_addresses, local_name, print_qr, qr_svg, reset_token
 from plugins.base import Plugin
 from plugins.clipboard import Clipboard
@@ -316,6 +316,7 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
 
 
 def make_plugins(settings: Settings) -> list[Plugin]:
+    load_quartz()  # must come before any plug-in starts a thread
     return [
         Look(settings),
         Spotify(settings),
